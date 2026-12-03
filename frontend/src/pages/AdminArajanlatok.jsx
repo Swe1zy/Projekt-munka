@@ -15,6 +15,67 @@ const SZUROK = [
     { allapot: 'lezarva', cimke: 'Lezárva' },
 ];
 
+// „ÉÉÉÉ-HH-NN” budapesti idő szerint, n nap múlva.
+const napMulva = (nap) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' })
+    .format(new Date(Date.now() + nap * 24 * 60 * 60 * 1000));
+
+const alapUrlap = (ajanlat) => (ajanlat.ajanlat
+    ? {
+        kedvezmeny: String(ajanlat.ajanlat.kedvezmenySzazalek),
+        ervenyes: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format(new Date(ajanlat.ajanlat.ervenyes)),
+        uzenet: ajanlat.ajanlat.uzenet ?? '',
+    }
+    : { kedvezmeny: '5', ervenyes: napMulva(14), uzenet: '' });
+
+// A vevőnek küldött, online megrendelhető ajánlat (kedvezmény a listaárból).
+const AjanlatUrlap = ({ ajanlat, folyamatban, kuld }) => {
+    const [urlap, setUrlap] = useState(() => alapUrlap(ajanlat));
+    const kedvezmeny = Number(urlap.kedvezmeny);
+    const ajanlatiOsszeg = Number.isFinite(kedvezmeny) ? Math.round(ajanlat.listaOsszeg * (1 - kedvezmeny / 100)) : null;
+    const modosit = (mezo) => (event) => setUrlap((elozo) => ({ ...elozo, [mezo]: event.target.value }));
+
+    if (!ajanlat.tetelek.length) {
+        return <p className="aj-ajanlat-tipp">Szöveges kérés: az ajánlatot e-mailben küldd el, online nem rendelhető meg.</p>;
+    }
+
+    return (
+        <form
+            className="aj-ajanlat"
+            onSubmit={(event) => {
+                event.preventDefault();
+                kuld({ kedvezmenySzazalek: kedvezmeny, ervenyes: urlap.ervenyes, uzenet: urlap.uzenet });
+            }}
+        >
+            <h4>Ajánlat a vevőnek</h4>
+            {ajanlat.rendelesId && <p className="aj-ajanlat-tipp">Erre az ajánlatra már rendelés érkezett.</p>}
+            <div className="aj-ajanlat-mezok">
+                <label>
+                    Kedvezmény (%)
+                    <input type="number" min="0" max="30" step="0.5" value={urlap.kedvezmeny} onChange={modosit('kedvezmeny')} required />
+                </label>
+                <label>
+                    Érvényes (napjával bezárólag)
+                    <input type="date" min={napMulva(0)} max={napMulva(90)} value={urlap.ervenyes} onChange={modosit('ervenyes')} required />
+                </label>
+                <p className="aj-ajanlat-osszeg">
+                    Ajánlati ár (termékek): <strong>{ajanlatiOsszeg === null ? '—' : forint(ajanlatiOsszeg)}</strong>
+                    <small>listaár: {forint(ajanlat.listaOsszeg)}, szállítás és betétdíj nélkül</small>
+                </p>
+            </div>
+            <label>
+                Üzenet a vevőnek <small>(megjelenik a levélben és a profiljában)</small>
+                <textarea rows="2" maxLength={2000} value={urlap.uzenet} onChange={modosit('uzenet')} />
+            </label>
+            <div className="ar-gombok">
+                <button type="submit" className="ar-gomb" disabled={folyamatban}>
+                    {ajanlat.ajanlat ? 'Ajánlat módosítása és újraküldése' : 'Ajánlat küldése a vevőnek'}
+                </button>
+                {ajanlat.vendeg && <small>Vendég vevő: a levélből telefonon/e-mailben tud rendelni, online nem.</small>}
+            </div>
+        </form>
+    );
+};
+
 const AdminArajanlatok = () => {
     const { user, authReady } = useAuth();
     const location = useLocation();
@@ -73,7 +134,7 @@ const AdminArajanlatok = () => {
                     arajanlatok: elozo.adat.arajanlatok.map((elem) => (elem.id === ajanlat.id ? eredmeny.arajanlat : elem)),
                 },
             }));
-            setUzenet({ tipus: 'siker', szoveg: `#${ajanlat.rovidAzonosito}: mentve.` });
+            setUzenet({ tipus: 'siker', szoveg: `#${ajanlat.rovidAzonosito}: ${eredmeny.msg ?? 'mentve.'}` });
         } catch (error) {
             setUzenet({ tipus: 'hiba', szoveg: error.message });
         } finally {
@@ -176,6 +237,12 @@ const AdminArajanlatok = () => {
                                                 <span>{ajanlat.vendeg ? 'Vendég' : 'Regisztrált vásárló'}</span>
                                             </address>
                                         </div>
+                                        <AjanlatUrlap
+                                            key={`${ajanlat.id}-${ajanlat.ajanlat?.ervenyes ?? 'uj'}`}
+                                            ajanlat={ajanlat}
+                                            folyamatban={folyamatban}
+                                            kuld={(adat) => mentes(ajanlat, { ajanlat: adat, adminMegjegyzes: jegyzet })}
+                                        />
                                         <div className="ar-muveletek">
                                             <label>
                                                 Belső megjegyzés <small>(pl. a kiküldött ajánlat összege, érvényessége)</small>

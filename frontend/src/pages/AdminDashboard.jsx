@@ -226,6 +226,7 @@ const AdminDashboard = () => {
                     <nav className="db-fejlec-linkek" aria-label="Admin oldalak">
                         <Link to="/admin/rendelesek">Rendelések</Link>
                         <Link to="/admin/arajanlatok">Árajánlatok</Link>
+                        <Link to="/admin/kuponok">Kuponok</Link>
                         <Link to="/admin/termekek">Termékkezelés</Link>
                     </nav>
                 </header>

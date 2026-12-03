@@ -1,5 +1,7 @@
 import UserModel from '../models/User.mjs';
-import { readAuthToken, verifyAuthToken } from '../utils/authToken.mjs';
+import { readAuthToken, tokenMegElo, verifyAuthToken } from '../utils/authToken.mjs';
+
+const MUNKAMENET_MEZOK = '_id nev email role jelszoModositva';
 
 export const requireAuthenticatedUser = async (req, res, next) => {
     try {
@@ -9,8 +11,8 @@ export const requireAuthenticatedUser = async (req, res, next) => {
             return res.status(401).json({ msg: 'A művelethez be kell jelentkezned.' });
         }
 
-        const user = await UserModel.findById(payload.sub).select('_id nev email role');
-        if (!user) {
+        const user = await UserModel.findById(payload.sub).select(MUNKAMENET_MEZOK);
+        if (!user || !tokenMegElo(payload, user)) {
             return res.status(401).json({ msg: 'A felhasználói munkamenet már nem érvényes.' });
         }
 
@@ -28,7 +30,8 @@ export const optionalAuthenticatedUser = async (req, res, next) => {
     try {
         const payload = verifyAuthToken(readAuthToken(req));
         if (payload) {
-            req.authUser = await UserModel.findById(payload.sub).select('_id nev email role');
+            const user = await UserModel.findById(payload.sub).select(MUNKAMENET_MEZOK);
+            if (user && tokenMegElo(payload, user)) req.authUser = user;
         }
     } catch (error) {
         console.error('Opcionális hitelesítési hiba:', error);

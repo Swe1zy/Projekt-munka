@@ -18,6 +18,8 @@ export const useOsszesito = (keres) => {
         const idozito = window.setTimeout(() => {
             fetch(`${API_URL}/rendelesek/osszesito`, {
                 method: 'POST',
+                // Az árajánlat szerinti árhoz a szerver ellenőrzi, kié az ajánlat.
+                credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: kulcs,
                 signal: vezerlo.signal,
@@ -44,6 +46,8 @@ export const useOsszesito = (keres) => {
         // Újraszámolás közben az előző eredmény látszik tovább (nincs villogás).
         osszesites: valasz.adat?.osszesites ?? null,
         keszlethiany: valasz.adat?.keszlethiany ?? [],
+        arajanlatHiba: valasz.adat?.arajanlatHiba ?? null,
+        kuponHiba: valasz.adat?.kuponHiba ?? null,
         betoltes: Boolean(kulcs) && !aktualis,
         hiba: aktualis ? valasz.hiba : '',
     };

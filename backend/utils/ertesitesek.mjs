@@ -1,7 +1,7 @@
 import { KESZLET_RIASZTASI_KUSZOB, boltErtesitesiEmail } from '../config/uzlet.mjs';
 import RendelesModel from '../models/Rendeles.mjs';
 import UserModel from '../models/User.mjs';
-import { dijbekeroFajlnev, dijbekeroPdf } from './dijbekero.mjs';
+import { dijbekeroFajlnev, dijbekeroPdf, szamlaFajlnev, szamlaPdf } from './dijbekero.mjs';
 import { emailKuldes } from './email.mjs';
 import { allapotLevel, allapotLevelTamogatott, boltLevel, keszletLevel, vevoLevel } from './levelek.mjs';
 
@@ -71,6 +71,9 @@ export const allapotErtesites = async (rendeles, megjegyzes = '') => {
         const user = await UserModel.findById(rendeles.userId).select('ertesitesiBeallitasok').lean();
         if (user?.ertesitesiBeallitasok?.allapotValtozas === false) return false;
     }
-    await emailKuldes({ cimzett: rendeles.email, ...allapotLevel(rendeles, megjegyzes) });
+    const csatolmanyok = rendeles.allapot === 'teljesitve' && rendeles.szamla?.szam
+        ? [{ filename: szamlaFajlnev(rendeles), content: await szamlaPdf(rendeles), contentType: 'application/pdf' }]
+        : [];
+    await emailKuldes({ cimzett: rendeles.email, ...allapotLevel(rendeles, megjegyzes), csatolmanyok });
     return true;
 };

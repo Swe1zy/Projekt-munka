@@ -337,3 +337,17 @@
     font-size: 0.82rem;
     line-height: 1.45;
 }
+
+/* Terméknév és kedvenc gomb egy sorban */
+.termek-reszlet-cim {
+    align-items: flex-start;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+    width: 100%;
+
+    .kedvenc-gomb {
+        flex: none;
+        margin-top: 0.35rem;
+    }
+}

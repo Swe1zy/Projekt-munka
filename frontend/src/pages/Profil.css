@@ -1083,3 +1083,67 @@
         transform: none;
     }
 }
+
+/* Kedvenceim fül: a termékkártyák rácsa */
+.kedvencek-racs {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+}
+
+/* Árajánlataim: a kiküldött ajánlat és a megrendelés gombja */
+.ajanlat-ajanlat {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 0.9rem;
+    display: grid;
+    gap: 0.6rem;
+    justify-items: start;
+    margin: 0.25rem 0 0.5rem;
+    padding: 0.9rem 1rem;
+}
+
+.ajanlat-ajanlat-osszeg {
+    display: grid;
+    gap: 0.1rem;
+
+    span {
+        color: #166534;
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    strong {
+        color: #14532d;
+        font-size: 1.35rem;
+    }
+
+    small {
+        color: #3f6212;
+    }
+}
+
+.ajanlat-kosarba {
+    background: #f97316;
+    border: 0;
+    border-radius: 999px;
+    color: #1c1917;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    padding: 0.6rem 1.2rem;
+}
+
+.ajanlat-kosarba:hover:not(:disabled) {
+    background: #fb923c;
+}
+
+.ajanlat-kosarba:focus-visible {
+    outline: 3px solid #22d3ee;
+    outline-offset: 3px;
+}
+
+.ajanlat-kosarba:disabled {
+    cursor: progress;
+    opacity: 0.65;
+}

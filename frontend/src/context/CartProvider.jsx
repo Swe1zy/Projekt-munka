@@ -2,6 +2,17 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CartContext, MAX_MENNYISEG } from './CartContext';
 
 const TAROLO_KULCS = 'kosar';
+// A kosárba töltött árajánlat azonosítója: a pénztár ezzel kéri az ajánlat szerinti árat.
+const ARAJANLAT_KULCS = 'kosar-arajanlat';
+
+const betoltottArajanlat = () => {
+    try {
+        const tarolt = localStorage.getItem(ARAJANLAT_KULCS);
+        return /^[a-f0-9]{24}$/.test(tarolt ?? '') ? tarolt : null;
+    } catch {
+        return null;
+    }
+};
 const MIN_MENNYISEG = 0.01;
 const minimumMennyiseg = (egyseg) => egyseg === 'db' ? 1 : MIN_MENNYISEG;
 
@@ -47,14 +58,19 @@ const betolt = () => {
 
 const CartProvider = ({ children }) => {
     const [tetelek, setTetelek] = useState(betolt);
+    const [arajanlatAllapot, setArajanlatAllapot] = useState(betoltottArajanlat);
+    // Üres kosárhoz nem tartozhat árajánlat (pl. rendelés vagy ürítés után).
+    const arajanlatId = tetelek.length ? arajanlatAllapot : null;
 
     useEffect(() => {
         try {
             localStorage.setItem(TAROLO_KULCS, JSON.stringify(tetelek));
+            if (arajanlatId) localStorage.setItem(ARAJANLAT_KULCS, arajanlatId);
+            else localStorage.removeItem(ARAJANLAT_KULCS);
         } catch {
             // Ha a tárolás nem elérhető, a kosár az oldal bezárásáig él.
         }
-    }, [tetelek]);
+    }, [tetelek, arajanlatId]);
 
     const hozzaad = useCallback((termek, darab = 1) => {
         setTetelek((lista) => {
@@ -99,7 +115,39 @@ const CartProvider = ({ children }) => {
         setTetelek((lista) => lista.filter((elem) => elem.id !== id));
     }, []);
 
-    const urit = useCallback(() => setTetelek([]), []);
+    const urit = useCallback(() => {
+        setTetelek([]);
+        setArajanlatAllapot(null);
+    }, []);
+
+    /**
+     * Egy árajánlat tételeivel tölti fel a kosarat (a korábbi tartalom helyére).
+     * tetelLista: [{ termek, mennyiseg }]; ha valamelyik tétel nem fér bele teljes
+     * mennyiségben (készlet, kosárlimit), semmit nem változtat, és false-t ad.
+     */
+    const arajanlatBetoltes = useCallback((id, tetelLista) => {
+        const ujTetelek = tetelLista.map(({ termek, mennyiseg }) => {
+            const egyseg = termek.egyseg || 'db';
+            return {
+                id: termek._id,
+                nev: termek.nev,
+                kategoria: termek.kategoria ?? '',
+                kep: termek.kep ?? '',
+                ar: termek.ar,
+                egyseg,
+                keszlet: termek.keszlet,
+                mennyiseg: korlatoz(mennyiseg, keszletLimit(termek), egyseg),
+            };
+        });
+        const teljes = ujTetelek.every((tetel, index) => Math.abs(tetel.mennyiseg - tetelLista[index].mennyiseg) < 0.005);
+        if (!teljes) return false;
+
+        setTetelek(ujTetelek);
+        setArajanlatAllapot(id);
+        return true;
+    }, []);
+
+    const arajanlatElvetes = useCallback(() => setArajanlatAllapot(null), []);
 
     // Egy kifizetett rendelés tételeit veszi ki a kosárból. Ami azóta más mennyiséggel
     // vagy újként került a kosárba, az megmarad (pl. ha a fizetést később, a profilból pótolták).
@@ -116,8 +164,19 @@ const CartProvider = ({ children }) => {
                 tetelek.reduce((osszeg, elem) => osszeg + elem.ar * elem.mennyiseg, 0) * 100,
             ) / 100;
 
-        return { tetelek, vegosszeg, hozzaad, mennyisegBeallit, torol, urit, rendeltTetelekTorlese };
-    }, [tetelek, hozzaad, mennyisegBeallit, torol, urit, rendeltTetelekTorlese]);
+        return {
+            tetelek,
+            vegosszeg,
+            hozzaad,
+            mennyisegBeallit,
+            torol,
+            urit,
+            rendeltTetelekTorlese,
+            arajanlatId,
+            arajanlatBetoltes,
+            arajanlatElvetes,
+        };
+    }, [tetelek, hozzaad, mennyisegBeallit, torol, urit, rendeltTetelekTorlese, arajanlatId, arajanlatBetoltes, arajanlatElvetes]);
 
     return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 };

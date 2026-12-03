@@ -58,6 +58,7 @@ const ikonUtak = {
             <path d="M22 11h-6" />
         </>
     ),
+    kedvencek: <path d="M12 20.5s-7.5-4.6-9.4-9.3C1.4 8.1 3.3 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.6 0 5.5 3.6 4.3 6.7-1.9 4.7-9.4 9.3-9.4 9.3z" />,
     rendelesek: (
         <>
             <path d="M21 8 12 3 3 8v8l9 5 9-5z" />
@@ -223,6 +224,14 @@ const Nav = () => {
                             >
                                 <Ikon nev="rendelesek" />
                                 {t('Rendeléseim')}
+                            </NavLink>
+                            <NavLink
+                                to="/profil#kedvenceim"
+                                className="nav-fiok-elem"
+                                end
+                            >
+                                <Ikon nev="kedvencek" />
+                                {t('Kedvenceim')}
                             </NavLink>
                             <hr className="nav-fiok-elv" />
                             <NavLink

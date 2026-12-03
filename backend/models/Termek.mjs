@@ -79,6 +79,10 @@ const termekSchema = new mongoose.Schema(
             min: 0,
             default: undefined,
         },
+        // Az értékelések összesítése (az Ertekeles gyűjteményből számolva, minden változáskor
+        // frissül), hogy a terméklista lekérdezés nélkül mutathassa.
+        ertekelesAtlag: { type: Number, min: 0, max: 5, default: 0 },
+        ertekelesDarab: { type: Number, min: 0, default: 0 },
     },
     { timestamps: true },
 );

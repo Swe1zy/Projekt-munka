@@ -6,6 +6,7 @@ import Lablec from './components/Lablec';
 import SutiSav from './components/SutiSav';
 import AuthProvider from './context/AuthProvider';
 import CartProvider from './context/CartProvider';
+import KedvencekProvider from './context/KedvencekProvider';
 import ToastProvider from './context/ToastProvider';
 import Home from './pages/Home';
 import Kosar from './pages/Kosar';
@@ -21,10 +22,14 @@ const Login = lazy(() => import('./pages/Login'));
 const Logout = lazy(() => import('./pages/Logout'));
 const Profil = lazy(() => import('./pages/Profil'));
 const Register = lazy(() => import('./pages/Register'));
+const ElfelejtettJelszo = lazy(() => import('./pages/ElfelejtettJelszo'));
+const JelszoVisszaallitas = lazy(() => import('./pages/JelszoVisszaallitas'));
+const EmailMegerosites = lazy(() => import('./pages/EmailMegerosites'));
 const AdminTermekek = lazy(() => import('./pages/AdminTermekek'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const AdminRendelesek = lazy(() => import('./pages/AdminRendelesek'));
 const AdminArajanlatok = lazy(() => import('./pages/AdminArajanlatok'));
+const AdminKuponok = lazy(() => import('./pages/AdminKuponok'));
 const Arajanlat = lazy(() => import('./pages/Arajanlat'));
 const Kalkulator = lazy(() => import('./pages/Kalkulator'));
 const StripeSikeres = lazy(() => import('./pages/StripeSikeres'));
@@ -49,94 +54,112 @@ function App() {
                 <ToastProvider>
                     <CartProvider>
                         <AuthProvider>
-                            <Nav />
-                            <Suspense fallback={<OldalBetoltes />}>
-                                <Routes>
-                                    <Route
-                                        path="/"
-                                        element={<Home />}
-                                    />
-                                    <Route
-                                        path="/termekek"
-                                        element={<Termekek />}
-                                    />
-                                    <Route
-                                        path="/termekek/:id"
-                                        element={<TermekReszlet />}
-                                    />
-                                    <Route
-                                        path="/kosar"
-                                        element={<Kosar />}
-                                    />
-                                    <Route
-                                        path="/vasarlas"
-                                        element={<Vasarlas />}
-                                    />
-                                    <Route
-                                        path="/fizetes/sikeres"
-                                        element={<StripeSikeres />}
-                                    />
-                                    <Route
-                                        path="/fizetes/megszakitva"
-                                        element={<StripeMegszakitva />}
-                                    />
-                                    <Route
-                                        path="/admin/termekek"
-                                        element={<AdminTermekek />}
-                                    />
-                                    <Route
-                                        path="/admin/dashboard"
-                                        element={<AdminDashboard />}
-                                    />
-                                    <Route
-                                        path="/admin/rendelesek"
-                                        element={<AdminRendelesek />}
-                                    />
-                                    <Route
-                                        path="/admin/arajanlatok"
-                                        element={<AdminArajanlatok />}
-                                    />
-                                    <Route
-                                        path="/kalkulator"
-                                        element={<Kalkulator />}
-                                    />
-                                    <Route
-                                        path="/arajanlat"
-                                        element={<Arajanlat />}
-                                    />
-                                    <Route
-                                        path="/register"
-                                        element={<Register />}
-                                    />
-                                    <Route
-                                        path="/login"
-                                        element={<Login />}
-                                    />
-                                    <Route
-                                        path="/logout"
-                                        element={<Logout />}
-                                    />
-                                    <Route
-                                        path="/profil"
-                                        element={<Profil />}
-                                    />
-                                    <Route
-                                        path="/aszf"
-                                        element={<Aszf />}
-                                    />
-                                    <Route
-                                        path="/sutik"
-                                        element={<SutiTajekoztato />}
-                                    />
-                                    <Route
-                                        path="*"
-                                        element={<NemTalalhato />}
-                                    />
-                                </Routes>
-                            </Suspense>
-                            {/* A süti sáv a lábléc előtt áll, így az oldal végén a lábléc fölött áll meg */}
-                            <SutiSav />
-                            <Lablec />
+                            <KedvencekProvider>
+                                <Nav />
+                                <Suspense fallback={<OldalBetoltes />}>
+                                    <Routes>
+                                        <Route
+                                            path="/"
+                                            element={<Home />}
+                                        />
+                                        <Route
+                                            path="/termekek"
+                                            element={<Termekek />}
+                                        />
+                                        <Route
+                                            path="/termekek/:id"
+                                            element={<TermekReszlet />}
+                                        />
+                                        <Route
+                                            path="/kosar"
+                                            element={<Kosar />}
+                                        />
+                                        <Route
+                                            path="/vasarlas"
+                                            element={<Vasarlas />}
+                                        />
+                                        <Route
+                                            path="/fizetes/sikeres"
+                                            element={<StripeSikeres />}
+                                        />
+                                        <Route
+                                            path="/fizetes/megszakitva"
+                                            element={<StripeMegszakitva />}
+                                        />
+                                        <Route
+                                            path="/admin/termekek"
+                                            element={<AdminTermekek />}
+                                        />
+                                        <Route
+                                            path="/admin/dashboard"
+                                            element={<AdminDashboard />}
+                                        />
+                                        <Route
+                                            path="/admin/rendelesek"
+                                            element={<AdminRendelesek />}
+                                        />
+                                        <Route
+                                            path="/admin/arajanlatok"
+                                            element={<AdminArajanlatok />}
+                                        />
+                                        <Route
+                                            path="/admin/kuponok"
+                                            element={<AdminKuponok />}
+                                        />
+                                        <Route
+                                            path="/kalkulator"
+                                            element={<Kalkulator />}
+                                        />
+                                        <Route
+                                            path="/arajanlat"
+                                            element={<Arajanlat />}
+                                        />
+                                        <Route
+                                            path="/register"
+                                            element={<Register />}
+                                        />
+                                        <Route
+                                            path="/login"
+                                            element={<Login />}
+                                        />
+                                        <Route
+                                            path="/elfelejtett-jelszo"
+                                            element={<ElfelejtettJelszo />}
+                                        />
+                                        <Route
+                                            path="/jelszo-visszaallitas/:token"
+                                            element={<JelszoVisszaallitas />}
+                                        />
+                                        <Route
+                                            path="/email-megerosites/:token"
+                                            element={<EmailMegerosites />}
+                                        />
+                                        <Route
+                                            path="/logout"
+                                            element={<Logout />}
+                                        />
+                                        <Route
+                                            path="/profil"
+                                            element={<Profil />}
+                                        />
+                                        <Route
+                                            path="/aszf"
+                                            element={<Aszf />}
+                                        />
+                                        <Route
+                                            path="/sutik"
+                                            element={<SutiTajekoztato />}
+                                        />
+                                        <Route
+                                            path="*"
+                                            element={<NemTalalhato />}
+                                        />
+                                    </Routes>
+                                </Suspense>
+                                {/* A süti sáv a lábléc előtt áll, így az oldal végén a lábléc fölött áll meg */}
+                                <SutiSav />
+                                <Lablec />
+                            </KedvencekProvider>
                         </AuthProvider>
                     </CartProvider>
                 </ToastProvider>

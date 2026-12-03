@@ -211,6 +211,10 @@ const rendelesSchema = new mongoose.Schema(
                     termekOsszeg: { type: Number, min: 0, required: true },
                     kedvezmenySzazalek: { type: Number, min: 0, default: 0 },
                     kedvezmeny: { type: Number, min: 0, default: 0 },
+                    // A kedvezmény jogcíme: céges mennyiségi kedvezmény vagy elfogadott árajánlat.
+                    kedvezmenyForras: { type: String, enum: ['ceges', 'arajanlat'], default: undefined },
+                    kuponKod: { type: String, default: undefined },
+                    kuponKedvezmeny: { type: Number, min: 0, default: 0 },
                     szallitasiDij: { type: Number, min: 0, default: 0 },
                     sulyKg: { type: Number, min: 0, default: 0 },
                     raklapok: { type: Number, min: 0, default: 0 },
@@ -243,6 +247,20 @@ const rendelesSchema = new mongoose.Schema(
         },
         idosav: {
             type: String,
+            default: undefined,
+        },
+        // Ha a rendelés egy elfogadott árajánlat alapján jött létre.
+        arajanlatId: { type: mongoose.Schema.Types.ObjectId, ref: 'arajanlat', default: null },
+        // A teljesítéskor kiállított számla. A sorszám évente újraindul, folyamatos (lásd utils/szamla.mjs).
+        szamla: {
+            type: new mongoose.Schema(
+                {
+                    szam: { type: String, default: '' },
+                    kelte: { type: Date, default: null },
+                    teljesites: { type: Date, default: null },
+                },
+                { _id: false },
+            ),
             default: undefined,
         },
         // A vevő által visszahozott raklapok száma (ennyi betétdíj jár vissza).

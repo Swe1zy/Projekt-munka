@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import TermekModel from '../../../models/Termek.mjs';
+import ErtekelesModel from '../../../models/Ertekeles.mjs';
 import { elhagyottKepek, kepekTorlese, termekKepei } from '../../../utils/cloudinary.mjs';
 import { opcionalisSzamMezok } from '../../../utils/termekMezok.mjs';
 
@@ -24,6 +25,7 @@ const deleteTermek = async (req, res) => {
         }
         // A képeket csak a sikeres törlés után távolítjuk el.
         await kepekTorlese(termekKepei(deletedTermek));
+        await ErtekelesModel.deleteMany({ termekId: deletedTermek._id });
 
         return res.status(200).json({ msg: 'A termék és a képei törlődtek!' });
     } catch (error) {

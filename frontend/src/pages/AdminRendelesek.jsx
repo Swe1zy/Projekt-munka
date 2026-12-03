@@ -376,6 +376,11 @@ const AdminRendelesek = () => {
                                                     <a href={`${API_URL}/rendelesek/${rendeles.id}/dijbekero`} target="_blank" rel="noreferrer">
                                                         Díjbekérő (PDF) ↗
                                                     </a>
+                                                    {rendeles.szamlaLetoltheto && (
+                                                        <a href={`${API_URL}/rendelesek/${rendeles.id}/szamla`} target="_blank" rel="noreferrer">
+                                                            Számla{rendeles.szamlaSzam ? ` ${rendeles.szamlaSzam}` : ''} (PDF) ↗
+                                                        </a>
+                                                    )}
                                                     <small>
                                                         Fizetés: {rendeles.fizetesiMod === 'stripe' ? 'bankkártya' : 'átutalás'} · {rendeles.fizetesiAllapotCimke ?? 'Átutalásra vár'}
                                                         {rendeles.fizetve && ` (${teljesIdopont(rendeles.fizetve)})`}

@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import mongoose from 'mongoose';
 import { KISZALLITAS } from '../../config/uzlet.mjs';
 import ArajanlatModel from '../../models/Arajanlat.mjs';
+import ErtekelesModel from '../../models/Ertekeles.mjs';
 import RendelesModel from '../../models/Rendeles.mjs';
 import UserModel, { MAX_SZALLITASI_CIM } from '../../models/User.mjs';
 import {
@@ -13,6 +14,7 @@ import {
     szoveg,
     telefonValid,
 } from '../../utils/cimek.mjs';
+import { termekErtekelesFrissites } from '../../utils/ertekelesek.mjs';
 import { clearAuthCookie } from '../../utils/authToken.mjs';
 import { rendelesValasz } from '../../utils/rendelesFormazas.mjs';
 import { arajanlatValasz } from './arajanlatControllers.mjs';
@@ -318,6 +320,7 @@ const getAdatExport = async (req, res) => {
             szallitasiCimek: fiok.szallitasiCimek,
             szallitasiBeallitasok: fiok.szallitasiBeallitasok,
             ertesitesiBeallitasok: fiok.ertesitesiBeallitasok,
+            kedvencTermekek: (user.kedvencek ?? []).map(String),
             rendelesek: rendelesek.map((rendeles) => rendelesValasz(rendeles)),
             arajanlatkeresek: arajanlatok.map((ajanlat) => arajanlatValasz(ajanlat)),
         };
@@ -362,6 +365,10 @@ const postFiokTorles = async (req, res) => {
 
         await RendelesModel.updateMany({ userId: user._id }, { $set: { userId: null } });
         await ArajanlatModel.deleteMany({ userId: user._id });
+        // Az értékelések a felhasználó személyes adatai (név), ezért velük együtt törlődnek.
+        const ertekeltTermekek = await ErtekelesModel.distinct('termekId', { userId: user._id });
+        await ErtekelesModel.deleteMany({ userId: user._id });
+        await termekErtekelesFrissites(ertekeltTermekek);
         await UserModel.deleteOne({ _id: user._id });
 
         clearAuthCookie(res);

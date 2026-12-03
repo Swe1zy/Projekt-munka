@@ -10,3 +10,9 @@ async function torol(id) {
         window.alert(valasz.msg);
     }
 }
+
+// Inline onclick helyett: a Content-Security-Policy (helmet) tiltja az inline szkriptet.
+document.addEventListener('click', (event) => {
+    const gomb = event.target.closest('.termek-torol');
+    if (gomb) torol(gomb.dataset.id);
+});

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { API_URL } from '../config';
+import MegerositoUjrakuldes from '../components/MegerositoUjrakuldes';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import './Auth.css';
@@ -13,6 +14,8 @@ const Login = () => {
     const [email, setEmail] = useState('');
     const [jelszo, setJelszo] = useState('');
     const [kuldes, setKuldes] = useState(false);
+    // A szerver jelzi, ha a fiók e-mail-címe még nincs megerősítve.
+    const [megerositesKell, setMegerositesKell] = useState(false);
 
     if (user) {
         return (
@@ -26,6 +29,7 @@ const Login = () => {
     const bekuld = async (event) => {
         event.preventDefault();
         setKuldes(true);
+        setMegerositesKell(false);
 
         try {
             const response = await fetch(`${API_URL}/auth/login`, {
@@ -40,7 +44,10 @@ const Login = () => {
             if (response.ok) {
                 siker(t('Sikeres bejelentkezés! Üdv, {nev}!', { nev: valasz.user.nev }));
                 login(valasz.user);
-            } else hiba(valasz.msg);
+            } else {
+                setMegerositesKell(Boolean(valasz.megerositesKell));
+                hiba(valasz.msg);
+            }
         } catch {
             hiba(t('A szerver nem érhető el. Próbáld újra később!'));
         } finally {
@@ -90,6 +97,13 @@ const Login = () => {
                         required
                     />
                 </label>
+                <Link
+                    to="/elfelejtett-jelszo"
+                    className="auth-elfelejtett"
+                    data-teszt-elfelejtett="elfelejtett"
+                >
+                    {t('Elfelejtetted a jelszavad?')}
+                </Link>
 
                 <button
                     data-teszt-logingomb="belepes"
@@ -99,6 +113,8 @@ const Login = () => {
                 >
                     {kuldes ? t('Belépés…') : t('Belépés')}
                 </button>
+
+                {megerositesKell && <MegerositoUjrakuldes alapEmail={email} />}
 
                 <p className="auth-lablec">
                     {t('Még nincs fiókod?')} <Link to="/register">{t('Regisztráció')}</Link>

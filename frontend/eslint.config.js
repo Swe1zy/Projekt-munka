@@ -18,4 +18,17 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  // Node alatt futó szkriptek és konfigurációk.
+  {
+    files: ['scripts/**/*.mjs', '*.config.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.node },
+  },
+  // Cypress E2E tesztek: a mocha (describe, it) és a Cypress (cy) globálisai.
+  {
+    files: ['cypress/**/*.js'],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.mocha, cy: 'readonly', Cypress: 'readonly' },
+    },
+  },
 ])

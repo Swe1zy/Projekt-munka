@@ -54,7 +54,7 @@
                     <% } %>
                     <p><%= termek.leiras %></p>
                     <div class="termek-gombs">
-                        <button onclick="torol('<%= termek._id %>')">Töröl</button>
+                        <button type="button" class="termek-torol" data-id="<%= termek._id %>">Töröl</button>
                         <a href="/api/termekek/<%= termek._id %>">Módosít</a>
                     </div>
                 </div>

@@ -56,3 +56,5 @@ const modosit = async (event) => {
         window.alert(valasz.msg);
     }
 };
+
+document.querySelector('#termek-modosit').addEventListener('click', modosit);

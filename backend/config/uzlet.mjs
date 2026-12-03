@@ -113,6 +113,12 @@ export const ASZF_VERZIO = '2026-11-13';
 // eddig él, utána a ki nem fizetett rendelés lemondódik (a Stripe legalább 30 percet vár el).
 export const STRIPE_FIZETESI_IDO_PERC = 30;
 
+// A számla sorszámának előtagja (pl. TZP-2026-000001) és az árakban foglalt áfa kulcsa.
+export const SZAMLA = {
+    elotag: 'TZP',
+    afaSzazalek: 27,
+};
+
 export const DIJBEKERO = {
     // A díjbekérő kiállításától számított fizetési határidő (nap).
     fizetesiHataridoNap: 8,

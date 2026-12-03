@@ -11,9 +11,11 @@ const sign = (payload) =>
 export const createAuthToken = (userId) => {
     if (!authSecret()) throw new Error('Az AUTH_TOKEN_SECRET nincs beállítva.');
 
+    const most = Math.floor(Date.now() / 1000);
     const payload = Buffer.from(JSON.stringify({
         sub: userId.toString(),
-        exp: Math.floor(Date.now() / 1000) + TOKEN_ELETTARTAM_MASODPERC,
+        iat: most,
+        exp: most + TOKEN_ELETTARTAM_MASODPERC,
     })).toString('base64url');
 
     return `${payload}.${sign(payload)}`;
@@ -36,6 +38,15 @@ export const verifyAuthToken = (token) => {
     } catch {
         return null;
     }
+};
+
+// Jelszócsere után a korábban kiadott munkamenetek (más eszközök, egy esetleg
+// ellopott süti) már nem érvényesek. A kiadás másodpercében cserélt jelszó még
+// elfogadja a tokent, így a cserét végző munkamenet újra kiadott tokenje él.
+export const tokenMegElo = (payload, user) => {
+    if (!user?.jelszoModositva) return true;
+    const valtozas = Math.floor(new Date(user.jelszoModositva).getTime() / 1000);
+    return typeof payload.iat === 'number' && payload.iat >= valtozas;
 };
 
 export const setAuthCookie = (res, token) => {

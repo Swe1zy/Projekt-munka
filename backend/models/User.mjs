@@ -36,6 +36,16 @@ const szallitasiCimSchema = new mongoose.Schema({
 });
 
 export const MAX_SZALLITASI_CIM = 10;
+export const MAX_KEDVENC = 200;
+
+// Egyszer használatos token: csak a hash-e tárolódik (lásd utils/egyszeriToken.mjs).
+const egyszeriTokenSchema = new mongoose.Schema(
+    {
+        tokenHash: { type: String, required: true },
+        lejarat: { type: Date, required: true },
+    },
+    { _id: false },
+);
 
 const userSchema = new mongoose.Schema(
     {
@@ -66,6 +76,14 @@ const userSchema = new mongoose.Schema(
             verzio: String,
             idopont: Date,
         },
+        // Az új regisztrációk false-szal indulnak, és a levélben kapott linkkel válnak
+        // megerősítetté. A mező bevezetése előtt regisztráltaknál hiányzik: rájuk az
+        // alapérték (true) vonatkozik, így ők továbbra is be tudnak lépni.
+        emailMegerositve: { type: Boolean, default: true },
+        emailMegerosites: { type: egyszeriTokenSchema, default: undefined },
+        jelszoVisszaallitas: { type: egyszeriTokenSchema, default: undefined },
+        // Az ennél korábban kiadott munkamenetek érvénytelenek (jelszócsere után).
+        jelszoModositva: { type: Date, default: null },
         // Kapcsolattartási telefonszám (a kiszállításhoz); a pénztár ezzel tölti ki előre.
         telefon: { type: String, trim: true, default: '' },
         // A profilban elmentett számlázási adatok, amelyekkel a pénztár előre kitölti az űrlapot.
@@ -89,6 +107,15 @@ const userSchema = new mongoose.Schema(
             },
         },
         alapertelmezettCim: { type: mongoose.Schema.Types.ObjectId, default: null },
+        // Kedvenc termékek, a hozzáadás sorrendjében (a legrégebbi elöl).
+        kedvencek: {
+            type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'termek' }],
+            default: [],
+            validate: {
+                validator: (kedvencek) => kedvencek.length <= MAX_KEDVENC,
+                message: `Legfeljebb ${MAX_KEDVENC} kedvenc termék menthető.`,
+            },
+        },
         // A pénztár alapértékei házhozszállításnál.
         szallitasiBeallitasok: {
             darus: { type: Boolean, default: false },
@@ -104,6 +131,9 @@ const userSchema = new mongoose.Schema(
     },
     { timestamps: true },
 );
+
+userSchema.index({ 'emailMegerosites.tokenHash': 1 }, { sparse: true });
+userSchema.index({ 'jelszoVisszaallitas.tokenHash': 1 }, { sparse: true });
 
 const UserModel = mongoose.model('user', userSchema);
 

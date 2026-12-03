@@ -27,6 +27,21 @@ const createSearchRegex = (value) => {
     return new RegExp(pattern, 'i');
 };
 
+// Rendezési módok: a kulcs a ?rendezes= paraméter. Azonos érték esetén az _id dönt,
+// így a lapok között nem ugrálnak és nem duplikálódnak a termékek.
+const RENDEZESEK = {
+    uj: { createdAt: -1, _id: -1 },
+    ar_novekvo: { ar: 1, _id: 1 },
+    ar_csokkeno: { ar: -1, _id: 1 },
+    nev: { nev: 1, _id: 1 },
+};
+const MAX_OLDALMERET = 60;
+
+const pozitivEgesz = (ertek) => {
+    const szam = Number(ertek);
+    return Number.isInteger(szam) && szam >= 1 ? szam : null;
+};
+
 const getTermekek = async (req, res) => {
     try {
         const search = typeof req.query.q === 'string'
@@ -68,9 +83,29 @@ const getTermekek = async (req, res) => {
         }
 
         const filter = feltetelek.length ? { $and: feltetelek } : {};
-        const termekek = await TermekModel.find(filter).sort({ createdAt: -1 }).lean();
+        const rendezes = Object.hasOwn(RENDEZESEK, req.query.rendezes) ? req.query.rendezes : 'uj';
+        // Magyar ábécérend a név szerinti rendezéshez (á az a után, cs a c után stb.).
+        const lekeres = () => TermekModel.find(filter).sort(RENDEZESEK[rendezes]).collation({ locale: 'hu' });
 
-        return res.status(200).json({ termekek, search });
+        // Lapozás csak ?limit= megadásakor; nélküle (kalkulátor, admin) a teljes lista jön.
+        if (req.query.limit === undefined) {
+            const termekek = await lekeres().lean();
+            return res.status(200).json({ termekek, search, rendezes });
+        }
+
+        const limit = pozitivEgesz(req.query.limit);
+        const kertOldal = req.query.oldal === undefined ? 1 : pozitivEgesz(req.query.oldal);
+        if (!limit || limit > MAX_OLDALMERET || !kertOldal) {
+            return res.status(400).json({ msg: 'Érvénytelen lapozási paraméter.' });
+        }
+
+        const osszes = await TermekModel.countDocuments(filter);
+        const oldalak = Math.max(1, Math.ceil(osszes / limit));
+        // Elavult link (pl. szűrés után kevesebb oldal) esetén az utolsó oldalt adjuk.
+        const oldal = Math.min(kertOldal, oldalak);
+        const termekek = await lekeres().skip((oldal - 1) * limit).limit(limit).lean();
+
+        return res.status(200).json({ termekek, search, rendezes, osszes, oldal, oldalak, limit });
     } catch (error) {
         console.error('Terméklista-hiba:', error);
         return res.status(500).json({ msg: 'A termékeket most nem sikerült betölteni.' });

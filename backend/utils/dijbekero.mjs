@@ -3,6 +3,7 @@ import PDFDocument from 'pdfkit';
 import { DIJBEKERO, ELADO, KISZALLITAS } from '../config/uzlet.mjs';
 import { ATVETELI_MODOK } from '../models/Rendeles.mjs';
 import { rovidAzonosito } from './rendelesFormazas.mjs';
+import { afaBontas } from './szamla.mjs';
 
 // A PDF beépített betűtípusai nem ismerik az ő/ű betűt, ezért ékezetes TTF-et ágyazunk be.
 const require = createRequire(import.meta.url);
@@ -29,14 +30,20 @@ const napKulcsDatum = (kulcs) => {
 };
 
 export const dijbekeroFajlnev = (rendeles) => `dijbekero-${rovidAzonosito(rendeles._id)}.pdf`;
+export const szamlaFajlnev = (rendeles) => `szamla-${rendeles.szamla.szam}.pdf`;
 
-export const dijbekeroPdf = (rendeles) => new Promise((resolve, reject) => {
+const FIZETESI_MODOK = { atutalas: 'Banki átutalás', stripe: 'Bankkártya' };
+
+// Díjbekérő (rendeléskor) vagy számla (teljesítéskor, kiállított rendeles.szamla-val).
+const bizonylatPdf = (rendeles, tipus) => new Promise((resolve, reject) => {
+    const szamla = tipus === 'szamla';
     const azonosito = rovidAzonosito(rendeles._id);
+    const megnevezes = szamla ? `Számla ${rendeles.szamla.szam}` : `Díjbekérő #${azonosito}`;
     const doc = new PDFDocument({
         size: 'A4',
         margin: MARGO,
         bufferPages: true,
-        info: { Title: `Díjbekérő #${azonosito}`, Author: ELADO.nev, Subject: 'Díjbekérő' },
+        info: { Title: megnevezes, Author: ELADO.nev, Subject: szamla ? 'Számla' : 'Díjbekérő' },
     });
     const darabok = [];
     doc.on('data', (darab) => darabok.push(darab));
@@ -47,18 +54,28 @@ export const dijbekeroPdf = (rendeles) => new Promise((resolve, reject) => {
     doc.registerFont('Felkover', BETU_FELKOVER);
 
     // ---------- Fejléc ----------
-    doc.font('Felkover').fontSize(22).fillColor(SZIN.tinta).text('DÍJBEKÉRŐ', MARGO, MARGO);
+    doc.font('Felkover').fontSize(22).fillColor(SZIN.tinta).text(szamla ? 'SZÁMLA' : 'DÍJBEKÉRŐ', MARGO, MARGO);
     doc.font('Normal').fontSize(9).fillColor(SZIN.halvany)
-        .text('Nem számla – a számlát a teljesítéskor állítjuk ki.', MARGO, MARGO + 30);
+        .text(szamla ? 'Elektronikusan előállított számla.' : 'Nem számla – a számlát a teljesítéskor állítjuk ki.', MARGO, MARGO + 30);
 
     const hatarido = new Date(new Date(rendeles.createdAt).getTime() + DIJBEKERO.fizetesiHataridoNap * NAP_MS);
-    const fejAdatok = [
-        ['Azonosító', `#${azonosito}`],
-        ['Kelt', datum(rendeles.createdAt)],
-        ['Fizetési határidő', datum(hatarido)],
-        ['Fizetési mód', 'Banki átutalás'],
-        ['Közlemény', azonosito],
-    ];
+    const kiegyenlitve = rendeles.fizetesiAllapot === 'fizetve';
+    const fejAdatok = szamla
+        ? [
+            ['Számlaszám', rendeles.szamla.szam],
+            ['Kelt', datum(rendeles.szamla.kelte)],
+            ['Teljesítés', datum(rendeles.szamla.teljesites)],
+            ['Fizetési mód', FIZETESI_MODOK[rendeles.fizetesiMod] ?? FIZETESI_MODOK.atutalas],
+            ['Fizetési határidő', kiegyenlitve ? 'Kiegyenlítve' : datum(hatarido)],
+            ['Rendelés', `#${azonosito}`],
+        ]
+        : [
+            ['Azonosító', `#${azonosito}`],
+            ['Kelt', datum(rendeles.createdAt)],
+            ['Fizetési határidő', datum(hatarido)],
+            ['Fizetési mód', 'Banki átutalás'],
+            ['Közlemény', azonosito],
+        ];
     let y = MARGO;
     for (const [cimke, ertek] of fejAdatok) {
         doc.font('Normal').fontSize(9).fillColor(SZIN.halvany).text(cimke, 340, y, { width: 90 });
@@ -67,7 +84,7 @@ export const dijbekeroPdf = (rendeles) => new Promise((resolve, reject) => {
     }
 
     y = Math.max(y, MARGO + 50) + 12;
-    if (rendeles.allapot === 'lemondva') {
+    if (!szamla && rendeles.allapot === 'lemondva') {
         doc.roundedRect(MARGO, y, SZELES, 26, 4).fill('#fdecec');
         doc.font('Felkover').fontSize(10).fillColor(SZIN.piros)
             .text('LEMONDOTT RENDELÉS – ezt a díjbekérőt nem kell kifizetni.', MARGO + 12, y + 8);
@@ -81,6 +98,7 @@ export const dijbekeroPdf = (rendeles) => new Promise((resolve, reject) => {
             [ELADO.nev, true],
             [ELADO.cim],
             [`Adószám: ${ELADO.adoszam}`],
+            ...(szamla ? [[`Cégjegyzékszám: ${ELADO.cegjegyzekszam}`]] : []),
             [`${ELADO.bank}`],
             [`Számlaszám: ${ELADO.bankszamla}`],
             [`${ELADO.email} · ${ELADO.telefon}`],
@@ -165,7 +183,8 @@ export const dijbekeroPdf = (rendeles) => new Promise((resolve, reject) => {
     const osszegSorok = o
         ? [
             ['Termékek', forint(o.termekOsszeg)],
-            o.kedvezmeny > 0 ? [`Céges mennyiségi kedvezmény (${szam(o.kedvezmenySzazalek)}%)`, `−${forint(o.kedvezmeny)}`] : null,
+            o.kedvezmeny > 0 ? [`${o.kedvezmenyForras === 'arajanlat' ? 'Árajánlat szerinti kedvezmény' : 'Céges mennyiségi kedvezmény'} (${szam(o.kedvezmenySzazalek)}%)`, `−${forint(o.kedvezmeny)}`] : null,
+            o.kuponKedvezmeny > 0 ? [`Kupon (${o.kuponKod})`, `−${forint(o.kuponKedvezmeny)}`] : null,
             rendeles.atvetelModja === 'hazhozszallitas'
                 ? [`Szállítás${o.szallitas ? ` (${o.szallitas.zonaNev}, ${o.szallitas.fuvarok} forduló)` : ''}`, forint(o.szallitas?.alapdij ?? o.szallitasiDij)]
                 : null,
@@ -173,7 +192,8 @@ export const dijbekeroPdf = (rendeles) => new Promise((resolve, reject) => {
             o.raklapBetetdij > 0 ? [`Raklap-betétdíj (${szam(o.raklapok)} raklap)`, forint(o.raklapBetetdij)] : null,
         ].filter(Boolean)
         : [];
-    const blokkMagas = osszegSorok.length * 16 + 40;
+    const afa = szamla ? afaBontas(rendeles) : null;
+    const blokkMagas = osszegSorok.length * 16 + 40 + (afa ? 60 : 0);
     if (y + blokkMagas + 70 > LAP_ALJA) {
         doc.addPage();
         y = MARGO;
@@ -187,12 +207,32 @@ export const dijbekeroPdf = (rendeles) => new Promise((resolve, reject) => {
     }
     doc.moveTo(osszegX, y + 2).lineTo(MARGO + SZELES, y + 2).lineWidth(1).strokeColor(SZIN.tinta).stroke();
     y += 10;
-    doc.font('Felkover').fontSize(12).fillColor(SZIN.tinta).text('Fizetendő', osszegX, y, { width: 140 });
+    doc.font('Felkover').fontSize(12).fillColor(SZIN.tinta).text(szamla ? 'Bruttó végösszeg' : 'Fizetendő', osszegX, y, { width: 140 });
     doc.text(forint(rendeles.vegosszeg), osszegX + 120, y, { width: 150, align: 'right' });
-    y += 34;
+    y += 22;
+
+    // Számlán az árakban foglalt áfa bontása (a raklap-betétdíj nélkül).
+    if (afa) {
+        const afaSorok = [
+            [`Áfa-alap (${afa.afaSzazalek}%)`, forint(afa.netto)],
+            [`Áfa (${afa.afaSzazalek}%)`, forint(afa.afa)],
+            afa.betetdij > 0 ? ['Raklap-betétdíj (nem része az áfa-alapnak)', forint(afa.betetdij)] : null,
+        ].filter(Boolean);
+        for (const [cimke, ertek] of afaSorok) {
+            doc.font('Normal').fontSize(8.5).fillColor(SZIN.halvany).text(cimke, osszegX, y, { width: 190 });
+            doc.text(ertek, osszegX + 180, y, { width: 90, align: 'right' });
+            y += 14;
+        }
+    }
+    y += 12;
 
     // ---------- Fizetési tudnivalók ----------
-    const megjegyzesek = [
+    const megjegyzesek = szamla ? [
+        kiegyenlitve
+            ? 'A számla összegét kiegyenlítetted, további teendőd nincs.'
+            : `Kérjük, az összeget ${datum(hatarido).replace(/\.$/, '')}-ig utald át a(z) ${ELADO.bankszamla} számlaszámra, közleményként a(z) ${rendeles.szamla.szam} számlaszámot megadva.`,
+        o?.raklapBetetdij > 0 ? 'A raklap-betétdíj a raklapok visszahozásakor visszajár.' : null,
+    ].filter(Boolean) : [
         `Kérjük, az összeget ${datum(hatarido).replace(/\.$/, '')}-ig utald át a(z) ${ELADO.bankszamla} számlaszámra, közleményként a(z) ${azonosito} azonosítót megadva.`,
         'Az árak forintban értendők, és tartalmazzák az általános forgalmi adót.',
         o?.raklapBetetdij > 0 ? 'A raklap-betétdíj a raklapok visszahozásakor visszajár.' : null,
@@ -206,7 +246,7 @@ export const dijbekeroPdf = (rendeles) => new Promise((resolve, reject) => {
         // A margón kívülre írás új oldalt nyitna, ezért a lábléchez ideiglenesen kikapcsoljuk.
         doc.page.margins.bottom = 0;
         doc.font('Normal').fontSize(7.5).fillColor(SZIN.halvany).text(
-            `${ELADO.nev} · Díjbekérő #${azonosito} · ${index + 1}/${lapok.count}. oldal`,
+            `${ELADO.nev} · ${megnevezes} · ${index + 1}/${lapok.count}. oldal`,
             MARGO,
             841.89 - MARGO + 10,
             { width: SZELES, align: 'center', lineBreak: false },
@@ -215,3 +255,10 @@ export const dijbekeroPdf = (rendeles) => new Promise((resolve, reject) => {
 
     doc.end();
 });
+
+export const dijbekeroPdf = (rendeles) => bizonylatPdf(rendeles, 'dijbekero');
+
+export const szamlaPdf = (rendeles) => {
+    if (!rendeles.szamla?.szam) throw new Error('A rendeléshez még nincs kiállított számla.');
+    return bizonylatPdf(rendeles, 'szamla');
+};

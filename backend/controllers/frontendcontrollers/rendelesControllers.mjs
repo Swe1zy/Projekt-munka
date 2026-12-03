@@ -3,6 +3,8 @@ import RendelesModel, { fizetesPotolhato, vevoLemondhatja } from '../../models/R
 import TermekModel from '../../models/Termek.mjs';
 import { KISZALLITAS, STRIPE_FIZETESI_IDO_PERC, boltErtesitesiEmail } from '../../config/uzlet.mjs';
 import { rendelesOsszesites } from '../../utils/arazas.mjs';
+import { arajanlatEllenorzes, arajanlatFelszabaditas, arajanlatFoglalas } from '../../utils/arajanlatRendeles.mjs';
+import { kuponBetoltes, kuponFelszabaditas, kuponFoglalas } from '../../utils/kuponok.mjs';
 import {
     MAX_BEHAJTAS_HOSSZ,
     MAX_MEGJEGYZES_HOSSZ,
@@ -12,7 +14,8 @@ import {
     szoveg,
     telefonValid,
 } from '../../utils/cimek.mjs';
-import { dijbekeroFajlnev, dijbekeroPdf } from '../../utils/dijbekero.mjs';
+import { dijbekeroFajlnev, dijbekeroPdf, szamlaFajlnev, szamlaPdf } from '../../utils/dijbekero.mjs';
+import { szamlaKesz, szamlaKiallitas } from '../../utils/szamla.mjs';
 import { emailKuldes } from '../../utils/email.mjs';
 import { hatterben, keszletRiasztas, rendelesErtesitesek } from '../../utils/ertesitesek.mjs';
 import { keszletLevonas, keszletVisszaadas } from '../../utils/keszlet.mjs';
@@ -144,13 +147,31 @@ const postRendeles = async (req, res) => {
             return res.status(400).json({ msg: betoltes.hiba });
         }
 
+        const arajanlatId = req.body?.arajanlatId ?? null;
+        const ajanlat = arajanlatId
+            ? await arajanlatEllenorzes({ arajanlatId, userId: req.authUser?._id, termekTetelek: betoltes.termekTetelek })
+            : null;
+        if (ajanlat?.hiba) {
+            return res.status(400).json({ msg: ajanlat.hiba });
+        }
+        const kuponKod = req.body?.kuponKod;
+        const kuponAdat = kuponKod ? await kuponBetoltes(kuponKod) : null;
+        if (kuponAdat?.hiba) {
+            return res.status(400).json({ msg: kuponAdat.hiba });
+        }
+
         const osszesites = rendelesOsszesites({
             tetelek: betoltes.termekTetelek,
             atvetelModja,
             iranyitoszam: szallitasiAdatok?.iranyitoszam,
             darus,
             szamlazasiAdatok,
+            arajanlatKedvezmenySzazalek: ajanlat?.kedvezmenySzazalek ?? 0,
+            kupon: kuponAdat?.kupon ?? null,
         });
+        if (osszesites.kuponHiba) {
+            return res.status(400).json({ msg: osszesites.kuponHiba });
+        }
         if (!osszesites.szallitasSzamolhato) {
             return res.status(400).json({ msg: 'Ehhez az irányítószámhoz nem tudunk szállítási díjat számolni.' });
         }
@@ -178,10 +199,26 @@ const postRendeles = async (req, res) => {
             });
         }
 
+        // Az ajánlatot a rendelés előre generált azonosítójára foglaljuk le, így
+        // ugyanazzal az ajánlattal egyszerre leadott két rendelésből csak egy mehet át.
+        const rendelesId = new mongoose.Types.ObjectId();
+        if (ajanlat && !(await arajanlatFoglalas(arajanlatId, rendelesId))) {
+            await keszletVisszaadas(rendelesTetelek);
+            return res.status(409).json({ msg: 'Ezt az árajánlatot közben már felhasználtad egy rendeléshez.' });
+        }
+        const kupon = kuponAdat?.kupon;
+        if (kupon && !(await kuponFoglalas(kupon._id))) {
+            await keszletVisszaadas(rendelesTetelek);
+            if (ajanlat) await arajanlatFelszabaditas(arajanlatId, rendelesId);
+            return res.status(409).json({ msg: 'A kuponkód közben elfogyott vagy lejárt. Rendelj nélküle, vagy próbálj másik kódot.' });
+        }
+
         let rendeles;
         let checkoutSession;
         try {
             rendeles = await RendelesModel.create({
+                _id: rendelesId,
+                arajanlatId: ajanlat ? arajanlatId : null,
                 userId: req.authUser?._id ?? null,
                 email: normalizaltEmail,
                 teljesNev: szamlazasiNev,
@@ -201,6 +238,9 @@ const postRendeles = async (req, res) => {
                     termekOsszeg: osszesites.termekOsszeg,
                     kedvezmenySzazalek: osszesites.kedvezmenySzazalek,
                     kedvezmeny: osszesites.kedvezmeny,
+                    kedvezmenyForras: osszesites.kedvezmenyForras,
+                    kuponKod: osszesites.kuponKod,
+                    kuponKedvezmeny: osszesites.kuponKedvezmeny,
                     szallitasiDij: osszesites.szallitasiDij,
                     sulyKg: osszesites.sulyKg,
                     raklapok: osszesites.raklapok,
@@ -247,6 +287,8 @@ const postRendeles = async (req, res) => {
             }
             if (rendeles) await RendelesModel.deleteOne({ _id: rendeles._id });
             await keszletVisszaadas(rendelesTetelek);
+            if (ajanlat) await arajanlatFelszabaditas(arajanlatId, rendelesId);
+            if (kupon) await kuponFelszabaditas(kupon._id);
             throw error;
         }
 
@@ -362,11 +404,16 @@ const postRendelesLemondas = async (req, res) => {
 // de készletet nem foglal és a címet nem követeli meg.
 const postOsszesito = async (req, res) => {
     try {
-        const { tetelek, atvetelModja, iranyitoszam, darus, szamlazasiTipus, adoszam } = req.body ?? {};
+        const { tetelek, atvetelModja, iranyitoszam, darus, szamlazasiTipus, adoszam, arajanlatId, kuponKod } = req.body ?? {};
         const betoltes = await tetelekBetoltese(tetelek, { keszletEllenorzes: false });
         if (betoltes.hiba) {
             return res.status(400).json({ msg: betoltes.hiba });
         }
+        // Az ajánlat hibája nem akadályozza az előnézetet: kedvezmény nélkül számolunk, és jelezzük az okát.
+        const ajanlat = arajanlatId
+            ? await arajanlatEllenorzes({ arajanlatId, userId: req.authUser?._id, termekTetelek: betoltes.termekTetelek })
+            : null;
+        const kuponAdat = kuponKod ? await kuponBetoltes(kuponKod) : null;
 
         const modja = atvetelModja === 'hazhozszallitas' ? 'hazhozszallitas' : 'szemelyes_atvetel';
         const osszesites = rendelesOsszesites({
@@ -375,12 +422,19 @@ const postOsszesito = async (req, res) => {
             iranyitoszam: szoveg(iranyitoszam),
             darus: modja === 'hazhozszallitas' && darus === true,
             szamlazasiAdatok: { tipus: szamlazasiTipus, adoszam: szoveg(adoszam) },
+            arajanlatKedvezmenySzazalek: ajanlat?.kedvezmenySzazalek ?? 0,
+            kupon: kuponAdat?.kupon ?? null,
         });
         const keszlethiany = betoltes.termekTetelek
             .filter(({ termek, mennyiseg }) => mennyiseg > termek.keszlet)
             .map(({ termek }) => ({ termekId: termek._id, nev: termek.nev, keszlet: termek.keszlet }));
 
-        return res.status(200).json({ osszesites: { ...osszesites, sorok: undefined }, keszlethiany });
+        return res.status(200).json({
+            osszesites: { ...osszesites, sorok: undefined },
+            keszlethiany,
+            arajanlatHiba: ajanlat?.hiba ?? null,
+            kuponHiba: kuponAdat?.hiba ?? osszesites.kuponHiba ?? null,
+        });
     } catch (error) {
         console.error('Összesítő-hiba:', error);
         return res.status(500).json({ msg: 'A díjakat most nem sikerült kiszámolni.' });
@@ -388,6 +442,36 @@ const postOsszesito = async (req, res) => {
 };
 
 // Díjbekérő PDF: a saját rendeléséhez a vásárló, bármelyikhez az admin töltheti le.
+// A teljesített rendelés számlája (a vevőnek és az adminnak). A funkció előtt
+// teljesített rendeléseknél az első letöltés állítja ki.
+const getSzamla = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const rendeles = mongoose.isValidObjectId(id) ? await RendelesModel.findById(id).lean() : null;
+        const sajat = rendeles?.userId && String(rendeles.userId) === String(req.authUser._id);
+        if (!rendeles || (!sajat && req.authUser.role !== 'admin')) {
+            return res.status(404).json({ msg: 'A rendelés nem található.' });
+        }
+        if (rendeles.allapot !== 'teljesitve') {
+            return res.status(409).json({ msg: 'A számlát a rendelés teljesítésekor állítjuk ki.' });
+        }
+
+        const kiallitott = await szamlaKiallitas(rendeles._id);
+        if (!szamlaKesz(kiallitott)) {
+            return res.status(409).json({ msg: 'A számla kiállítása folyamatban van. Próbáld újra pár másodperc múlva.' });
+        }
+
+        const pdf = await szamlaPdf(kiallitott);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename="${szamlaFajlnev(kiallitott)}"`);
+        res.setHeader('Cache-Control', 'private, no-store');
+        return res.status(200).send(pdf);
+    } catch (error) {
+        console.error('Számla-hiba:', error);
+        return res.status(500).json({ msg: 'A számlát most nem sikerült elkészíteni.' });
+    }
+};
+
 const getDijbekero = async (req, res) => {
     try {
         const { id } = req.params;
@@ -409,4 +493,4 @@ const getDijbekero = async (req, res) => {
     }
 };
 
-export { postRendeles, getSajatRendelesek, postRendelesLemondas, postOsszesito, getDijbekero };
+export { postRendeles, getSajatRendelesek, postRendelesLemondas, postOsszesito, getDijbekero, getSzamla };

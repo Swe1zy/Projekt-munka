@@ -93,3 +93,19 @@ describe('nem profilos autentikálás', () => {
     cy.get('[data-teszt-kijelentkezes="kijelentkezes"]').click()
   })
 })
+// Csak navigál és ellenőriz, nem küld be semmit: nem ír az adatbázisba.
+describe('elfelejtett jelszó', () => {
+  it('a bejelentkezésről elérhető az elfelejtett jelszó oldal', () => {
+    cy.visit('/login')
+    cy.get('[data-teszt-sutifogadas="rendben"]').click()
+    cy.get('[data-teszt-elfelejtett="elfelejtett"]').click()
+    cy.location('pathname').should('eq', '/elfelejtett-jelszo')
+    cy.get('[data-teszt-elfelejtettemail="email"]').should('be.visible')
+    cy.get('[data-teszt-elfelejtettgomb="kuldes"]').should('be.visible')
+  })
+
+  it('az érvénytelen visszaállító linknél is megjelenik az űrlap', () => {
+    cy.visit('/jelszo-visszaallitas/ervenytelen')
+    cy.get('form.auth-kartya input[type="password"]').should('have.length', 2)
+  })
+})

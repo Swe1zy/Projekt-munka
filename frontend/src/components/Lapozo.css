@@ -1,0 +1,57 @@
+.lapozo {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin: 2rem 0 0.5rem;
+}
+
+.lapozo ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.lapozo li span {
+    color: #6b7a72;
+    display: inline-block;
+    padding: 0.5rem 0.25rem;
+}
+
+.lapozo button {
+    background: #ffffff;
+    border: 1px solid #d5ddd6;
+    border-radius: 0.55rem;
+    color: #17352b;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+    padding: 0.4rem 0.75rem;
+}
+
+.lapozo button:hover:not(:disabled) {
+    border-color: #e66c2c;
+    color: #a7431b;
+}
+
+.lapozo button:focus-visible {
+    outline: 3px solid rgba(230, 108, 44, 0.35);
+    outline-offset: 2px;
+}
+
+.lapozo button[aria-current='page'] {
+    background: #17352b;
+    border-color: #17352b;
+    color: #ffffff;
+}
+
+.lapozo button:disabled {
+    cursor: default;
+    opacity: 0.45;
+}

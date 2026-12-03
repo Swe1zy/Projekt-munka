@@ -218,6 +218,18 @@ const SajatRendeles = ({ rendeles, frissult, ujratolt }) => {
                 >
                     {t('Díjbekérő letöltése (PDF)')} ↗
                 </a>
+                {rendeles.szamlaLetoltheto && (
+                    <a
+                        className="sajat-rendeles-pdf"
+                        href={`${API_URL}/rendelesek/${rendeles.id}/szamla`}
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        {rendeles.szamlaSzam
+                            ? t('Számla letöltése ({szam}, PDF)', { szam: rendeles.szamlaSzam })
+                            : t('Számla letöltése (PDF)')} ↗
+                    </a>
+                )}
             </details>
         </article>
     );

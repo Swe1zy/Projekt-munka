@@ -90,6 +90,9 @@ export const rendelesValasz = (rendeles, { admin = false } = {}) => {
         idosav: rendeles.idosav ?? null,
         idosavCimke: KISZALLITAS.idosavok.find((sav) => sav.kulcs === rendeles.idosav)?.cimke ?? null,
         ...raklapAdatok(rendeles),
+        // Teljesített rendelésnél a számla letölthető (régieknél az első letöltés állítja ki).
+        szamlaSzam: rendeles.szamla?.szam || null,
+        szamlaLetoltheto: rendeles.allapot === 'teljesitve',
     };
 
     if (admin) {

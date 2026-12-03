@@ -4,6 +4,7 @@ import { fuggoFizetesLezarasa } from '../frontendcontrollers/stripeFizetesContro
 import { allapotErtesites, hatterben } from '../../utils/ertesitesek.mjs';
 import { keszletVisszaadas } from '../../utils/keszlet.mjs';
 import { rendelesValasz } from '../../utils/rendelesFormazas.mjs';
+import { szamlaKiallitas } from '../../utils/szamla.mjs';
 
 const OLDALMERET = 20;
 const MAX_KERESES_HOSSZ = 100;
@@ -159,7 +160,17 @@ const patchRendelesAllapot = async (req, res) => {
         if (ujAllapot === 'lemondva') {
             await keszletVisszaadas(rendeles.tetelek);
         }
-        hatterben(() => allapotErtesites(frissitett, megjegyzes), 'Állapotváltozás-értesítés');
+        // Teljesítéskor kiállítjuk a számlát, hogy a vevő levele már csatolhassa.
+        // Hiba esetén a rendelés teljesített marad; a számla az első letöltéskor készül el.
+        let ertesitendo = frissitett;
+        if (ujAllapot === 'teljesitve') {
+            try {
+                ertesitendo = await szamlaKiallitas(frissitett._id);
+            } catch (error) {
+                console.error('Számlakiállítási hiba:', error);
+            }
+        }
+        hatterben(() => allapotErtesites(ertesitendo, megjegyzes), 'Állapotváltozás-értesítés');
 
         return res.status(200).json({
             msg: ujAllapot === 'lemondva'

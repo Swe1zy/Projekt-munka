@@ -7,6 +7,8 @@ export const ARAJANLAT_ALLAPOTOK = {
     lezarva: 'Lezárva',
 };
 
+export const MAX_AJANLAT_KEDVEZMENY = 30;
+
 const arajanlatTetelSchema = new mongoose.Schema(
     {
         termekId: { type: mongoose.Schema.Types.ObjectId, ref: 'termek', required: true },
@@ -39,6 +41,22 @@ const arajanlatSchema = new mongoose.Schema(
         },
         // Belső megjegyzés (pl. a kiküldött ajánlat összege, határideje).
         adminMegjegyzes: { type: String, trim: true, default: '' },
+        // A vevőnek küldött ajánlat: a listaárból adott kedvezmény, érvényesség, üzenet.
+        // Érvényes ajánlatnál a vevő a tételeket egy kattintással megrendelheti ezen az áron.
+        ajanlat: {
+            type: new mongoose.Schema(
+                {
+                    kedvezmenySzazalek: { type: Number, min: 0, max: MAX_AJANLAT_KEDVEZMENY, required: true },
+                    ervenyes: { type: Date, required: true },
+                    uzenet: { type: String, trim: true, default: '', maxlength: 2000 },
+                    kuldve: { type: Date, default: null },
+                },
+                { _id: false },
+            ),
+            default: undefined,
+        },
+        // Az ajánlat alapján leadott rendelés (egy ajánlat egyszer használható fel).
+        rendelesId: { type: mongoose.Schema.Types.ObjectId, ref: 'rendeles', default: null },
     },
     { timestamps: true },
 );

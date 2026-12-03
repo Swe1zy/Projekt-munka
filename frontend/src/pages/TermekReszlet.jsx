@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import Ertekelesek from '../components/Ertekelesek';
+import KedvencGomb from '../components/KedvencGomb';
 import MennyisegValaszto from '../components/MennyisegValaszto';
 import { API_URL } from '../config';
+import { useAuth } from '../context/AuthContext';
 import { MAX_MENNYISEG, useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { termekRaklapon, useBeallitasok } from '../utils/beallitasok';
@@ -127,6 +130,7 @@ const Vasarlas = ({ termek, kep }) => {
 };
 
 const TermekAdatok = ({ id }) => {
+    const { user } = useAuth();
     const [termek, setTermek] = useState(null);
     const [hiba, setHiba] = useState('');
 
@@ -184,7 +188,10 @@ const TermekAdatok = ({ id }) => {
                     {termek.kategoria && (
                         <span className="termek-reszlet-kategoria">{kategoriaNev(termek.kategoria)}</span>
                     )}
-                    <h1>{termek.nev}</h1>
+                    <div className="termek-reszlet-cim">
+                        <h1>{termek.nev}</h1>
+                        <KedvencGomb termek={termek} />
+                    </div>
                     <p className="termek-reszlet-ar">
                         {forint(termek.ar)} <span>/ {egysegNev(termek.egyseg || 'db')}</span>
                     </p>
@@ -193,6 +200,11 @@ const TermekAdatok = ({ id }) => {
                     <Vasarlas termek={termek} kep={kepek[0]} />
                 </div>
             </article>
+            {/* Belépéskor/kilépéskor újratölt: az „írhat” és a „saját” felhasználófüggő. */}
+            <Ertekelesek
+                key={user?.id ?? 'vendeg'}
+                termekId={termek._id}
+            />
         </>
     );
 };

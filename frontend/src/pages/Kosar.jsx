@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import MennyisegValaszto from '../components/MennyisegValaszto';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import ArajanlatSav from '../components/arazas/ArajanlatSav';
 import OsszesitoSorok from '../components/arazas/OsszesitoSorok';
 import { useBeallitasok } from '../utils/beallitasok';
 import { egysegNev, forint, kategoriaNev } from '../utils/termek';
@@ -25,7 +26,7 @@ const Ikon = ({ children }) => (
 );
 
 const Kosar = () => {
-    const { tetelek, vegosszeg, mennyisegBeallit, torol, urit } = useCart();
+    const { tetelek, vegosszeg, mennyisegBeallit, torol, urit, arajanlatId } = useCart();
     const toast = useToast();
     const { adat: beallitasok } = useBeallitasok();
     // Előnézet szállítás nélkül: a raklap-betétdíj és a végösszeg már itt látszik,
@@ -33,6 +34,7 @@ const Kosar = () => {
     const elonezet = useOsszesito(tetelek.length ? {
         tetelek: tetelek.map((tetel) => ({ termekId: tetel.id, mennyiseg: tetel.mennyiseg })),
         atvetelModja: 'szemelyes_atvetel',
+        arajanlatId: arajanlatId ?? undefined,
     } : null);
     const osszesites = elonezet.osszesites;
 
@@ -124,6 +126,7 @@ const Kosar = () => {
 
                     <aside className="kosar-osszegzo" aria-label={t('Összegzés')}>
                         <h2>{t('Összegzés')}</h2>
+                        <ArajanlatSav hiba={elonezet.arajanlatHiba} />
                         {osszesites ? (
                             <div className={elonezet.betoltes ? 'kosar-arazas kosar-arazas--frissul' : 'kosar-arazas'}>
                                 <OsszesitoSorok

@@ -4,6 +4,7 @@ import Arajanlataim from '../components/profil/Arajanlataim';
 import ErtesitesiBeallitasok from '../components/profil/ErtesitesiBeallitasok';
 import FiokKezeles from '../components/profil/FiokKezeles';
 import JelszoModositas from '../components/profil/JelszoModositas';
+import Kedvenceim from '../components/profil/Kedvenceim';
 import Megjelenes from '../components/profil/Megjelenes';
 import MentettAdatok from '../components/profil/MentettAdatok';
 import ProfilAdatok from '../components/profil/ProfilAdatok';
@@ -21,6 +22,7 @@ import { t } from '../utils/nyelv';
 const FULEK = [
     { kulcs: 'rendeleseim', cimke: () => t('Rendeléseim') },
     { kulcs: 'arajanlataim', cimke: () => t('Árajánlataim') },
+    { kulcs: 'kedvenceim', cimke: () => t('Kedvenceim') },
     { kulcs: 'adataim', cimke: () => t('Adataim') },
     { kulcs: 'fiok', cimke: () => t('Biztonság és fiók') },
     { kulcs: 'megjelenes', cimke: () => t('Megjelenés és nyelv') },
@@ -133,6 +135,7 @@ const Fiok = () => (
 const TARTALOM = {
     rendeleseim: Rendeleseim,
     arajanlataim: Arajanlataim,
+    kedvenceim: Kedvenceim,
     adataim: Adataim,
     fiok: Fiok,
     megjelenes: Megjelenes,

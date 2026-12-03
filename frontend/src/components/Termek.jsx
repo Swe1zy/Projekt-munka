@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import Csillagok from './Csillagok';
+import KedvencGomb from './KedvencGomb';
 import { egysegNev, forint, kategoriaNev, termekKepek } from '../utils/termek';
 import { useBejelentkezesKell } from '../utils/useBejelentkezesKell';
 import './Termek.css';
@@ -29,6 +31,10 @@ const Termek = ({ termek }) => {
 
     return (
         <article className="termek-kontener">
+            <KedvencGomb
+                termek={termek}
+                className="kedvenc-gomb-kartyan"
+            />
             <header className="termek-kartya-fejlec">
                 {termek.kategoria && <span className="termek-kategoria">{kategoriaNev(termek.kategoria)}</span>}
                 <h2>
@@ -37,6 +43,16 @@ const Termek = ({ termek }) => {
                         {termek.nev}
                     </Link>
                 </h2>
+                {termek.ertekelesDarab > 0 && (
+                    <span className="termek-ertekeles">
+                        <Csillagok
+                            ertek={termek.ertekelesAtlag}
+                            meret="kicsi"
+                        />
+                        <span aria-hidden="true">({termek.ertekelesDarab})</span>
+                        <span className="lathatatlan">{t('{db} értékelés', { db: termek.ertekelesDarab })}</span>
+                    </span>
+                )}
             </header>
             <div className="termek-belso-kontener">
                 {/* A listában csak a borítókép látszik; az összes kép a termékoldalon van. */}

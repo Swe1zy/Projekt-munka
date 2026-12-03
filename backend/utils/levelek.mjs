@@ -44,12 +44,15 @@ ${rendeles.tetelek.map((tetel) => `<tr>
 <td align="right" style="padding:8px;border-bottom:1px solid ${SZIN.vonal};white-space:nowrap;">${forint(tetel.mennyiseg * tetel.egysegar)}</td></tr>`).join('')}
 </table>`;
 
+const kedvezmenyCimke = (o) => (o.kedvezmenyForras === 'arajanlat' ? 'Árajánlat szerinti kedvezmény' : 'Céges mennyiségi kedvezmény');
+
 const osszesitoSorok = (rendeles) => {
     const o = rendeles.osszesites;
     if (!o) return [['Végösszeg', forint(rendeles.vegosszeg)]];
     return [
         ['Termékek', forint(o.termekOsszeg)],
-        o.kedvezmeny > 0 ? [`Céges mennyiségi kedvezmény (${szam(o.kedvezmenySzazalek)}%)`, `−${forint(o.kedvezmeny)}`] : null,
+        o.kedvezmeny > 0 ? [`${kedvezmenyCimke(o)} (${szam(o.kedvezmenySzazalek)}%)`, `−${forint(o.kedvezmeny)}`] : null,
+        o.kuponKedvezmeny > 0 ? [`Kupon (${o.kuponKod})`, `−${forint(o.kuponKedvezmeny)}`] : null,
         rendeles.atvetelModja === 'hazhozszallitas' ? ['Szállítás', forint(o.szallitas?.alapdij ?? o.szallitasiDij)] : null,
         o.szallitas?.darus ? ['Darus lerakodás', forint(o.szallitas.darusPotdij)] : null,
         o.raklapBetetdij > 0 ? [`Raklap-betétdíj (${szam(o.raklapok)} raklap, visszajár)`, forint(o.raklapBetetdij)] : null,
@@ -228,6 +231,9 @@ export const allapotLevel = (rendeles, megjegyzes = '') => {
         ? `A rendeléssel ${szam(raklapok)} raklapot kaptál. A betétdíjat (${forint(rendeles.osszesites.raklapBetetdij)}) a raklapok visszahozásakor visszaadjuk.`
         : '';
     const atvetelLathato = rendeles.allapot === 'visszaigazolva' || rendeles.allapot === 'kiszallitas_alatt';
+    const szamlaInfo = rendeles.allapot === 'teljesitve' && rendeles.szamla?.szam
+        ? `A(z) ${rendeles.szamla.szam} sorszámú számlát csatoltuk ehhez a levélhez${rendeles.userId ? ', és a profilodból is letöltheted' : ''}.`
+        : '';
 
     const html = keret(`
 <h1 style="margin:8px 0 12px;font-size:22px;color:${SZIN.tinta};">${esc(sablon.cim)}</h1>
@@ -239,6 +245,7 @@ ${rendeles.atvetelModja === 'szemelyes_atvetel' ? `<br><span style="color:${SZIN
 </div>` : ''}
 ${megjegyzes ? `<p style="padding:10px 14px;border-left:3px solid ${SZIN.narancs};background:${SZIN.hatter};"><strong>Üzenet a telephelytől:</strong> ${esc(megjegyzes)}</p>` : ''}
 ${raklapInfo ? `<p>${esc(raklapInfo)}</p>` : ''}
+${szamlaInfo ? `<p>${esc(szamlaInfo)}</p>` : ''}
 ${profilLink ? `<p><a href="${esc(profilLink)}" style="color:${SZIN.narancs};font-weight:bold;">Rendelésed a profilodban →</a></p>` : ''}
 <p style="color:${SZIN.halvany};font-size:12px;">Kérdés esetén válaszolj erre a levélre, vagy hívj minket: ${esc(TELEPHELY.telefon)}.${rendeles.userId ? ' Ezeket az értesítéseket a profilod Adataim fülén kapcsolhatod ki.' : ''}</p>`);
 
@@ -249,6 +256,7 @@ ${profilLink ? `<p><a href="${esc(profilLink)}" style="color:${SZIN.narancs};fon
         atvetelLathato ? `${atvetel.cim}: ${atvetel.nap} – ${atvetel.hely}` : '',
         megjegyzes ? `Üzenet a telephelytől: ${megjegyzes}` : '',
         raklapInfo,
+        szamlaInfo,
         profilLink ? `Rendelésed: ${profilLink}` : '',
         `Telefon: ${TELEPHELY.telefon}`,
     ].filter(Boolean).join('\n');
@@ -281,4 +289,90 @@ ${termekek.map((termek) => `<tr>
         html,
         szoveg,
     };
+};
+
+// Fiókhoz kötött levelek egy gombbal (jelszó-visszaállítás, e-mail-megerősítés).
+const gombosLevel = ({ cim, nev, bekezdes, gomb, link, lablec }) => {
+    const html = keret(`
+<h1 style="margin:8px 0 12px;font-size:22px;color:${SZIN.tinta};">${esc(cim)}</h1>
+<p>Kedves ${esc(nev)}!</p>
+<p>${esc(bekezdes)}</p>
+<p style="margin:22px 0;"><a href="${esc(link)}" style="display:inline-block;padding:12px 22px;background:${SZIN.narancs};color:#ffffff;border-radius:8px;font-weight:bold;text-decoration:none;">${esc(gomb)}</a></p>
+<p style="color:${SZIN.halvany};font-size:12px;">Ha a gomb nem működik, másold be ezt a címet a böngésződbe:<br><span style="word-break:break-all;">${esc(link)}</span></p>
+<p style="color:${SZIN.halvany};font-size:12px;">${esc(lablec)}</p>`);
+
+    const szoveg = [cim, '', `Kedves ${nev}!`, '', bekezdes, '', link, '', lablec].join('\n');
+    return { html, szoveg };
+};
+
+export const jelszoVisszaallitoLevel = (nev, link, ervenyesPerc) => ({
+    targy: 'Jelszó visszaállítása',
+    ...gombosLevel({
+        cim: 'Jelszó visszaállítása',
+        nev,
+        bekezdes: `Jelszó-visszaállítást kértek a fiókodhoz. Az alábbi gombbal adhatsz meg új jelszót; a link ${ervenyesPerc} percig érvényes, és csak egyszer használható.`,
+        gomb: 'Új jelszó megadása',
+        link,
+        lablec: 'Ha nem te kérted, hagyd figyelmen kívül ezt a levelet: a jelszavad nem változik.',
+    }),
+});
+
+export const emailMegerositoLevel = (nev, link, ervenyesOra) => ({
+    targy: 'Erősítsd meg az e-mail-címedet',
+    ...gombosLevel({
+        cim: 'Erősítsd meg az e-mail-címedet',
+        nev,
+        bekezdes: `Köszönjük a regisztrációt! A belépés előtt kérjük, erősítsd meg az e-mail-címedet. A link ${ervenyesOra} óráig érvényes.`,
+        gomb: 'E-mail-cím megerősítése',
+        link,
+        lablec: 'Ha nem te regisztráltál, hagyd figyelmen kívül ezt a levelet.',
+    }),
+});
+
+export const fiokLink = (utvonal) => `${frontendUrl()}${utvonal}`;
+
+// A vevőnek kiküldött árajánlat (az admin „Ajánlat küldése” gombjára).
+export const arajanlatLevel = (arajanlat) => {
+    const azonosito = String(arajanlat._id).slice(-6).toUpperCase();
+    const { kedvezmenySzazalek, ervenyes, uzenet } = arajanlat.ajanlat;
+    const ajanlatiOsszeg = Math.round(arajanlat.listaOsszeg * (1 - kedvezmenySzazalek / 100));
+    const ervenyesSzoveg = datumFormazo.format(new Date(ervenyes));
+    const profilLink = arajanlat.userId ? `${frontendUrl()}/profil#arajanlataim` : null;
+
+    const html = keret(`
+<h1 style="margin:8px 0 12px;font-size:22px;color:${SZIN.tinta};">Elkészült az árajánlatod</h1>
+<p>Kedves ${esc(arajanlat.nev)}!</p>
+<p>Köszönjük a megkeresést! A(z) #${azonosito} kérésedre az alábbi ajánlatot adjuk.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;margin:12px 0;">
+<tr style="background:${SZIN.tinta};color:#ffffff;"><th align="left" style="padding:8px;">Termék</th><th align="right" style="padding:8px;">Mennyiség</th><th align="right" style="padding:8px;">Listaár</th></tr>
+${arajanlat.tetelek.map((tetel) => `<tr>
+<td style="padding:8px;border-bottom:1px solid ${SZIN.vonal};">${esc(tetel.nev)}</td>
+<td align="right" style="padding:8px;border-bottom:1px solid ${SZIN.vonal};white-space:nowrap;">${szam(tetel.mennyiseg)} ${esc(tetel.egyseg)}</td>
+<td align="right" style="padding:8px;border-bottom:1px solid ${SZIN.vonal};white-space:nowrap;">${forint(tetel.mennyiseg * tetel.listaar)}</td></tr>`).join('')}
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+<tr><td style="padding:3px 0;color:${SZIN.halvany};">Listaáron</td><td align="right" style="padding:3px 0;">${forint(arajanlat.listaOsszeg)}</td></tr>
+<tr><td style="padding:3px 0;color:${SZIN.halvany};">Kedvezmény</td><td align="right" style="padding:3px 0;">${szam(kedvezmenySzazalek)}%</td></tr>
+<tr><td style="padding:10px 0 0;border-top:2px solid ${SZIN.tinta};font-weight:bold;font-size:15px;">Ajánlati ár (termékek)</td>
+<td align="right" style="padding:10px 0 0;border-top:2px solid ${SZIN.tinta};font-weight:bold;font-size:15px;">${forint(ajanlatiOsszeg)}</td></tr>
+</table>
+<p style="color:${SZIN.halvany};font-size:12px;">A szállítási díj és a raklap-betétdíj a rendeléskor, a cím alapján adódik hozzá. Az ajánlat <strong>${esc(ervenyesSzoveg)}</strong>-ig érvényes.</p>
+${uzenet ? `<p style="padding:10px 14px;border-left:3px solid ${SZIN.narancs};background:${SZIN.hatter};"><strong>Üzenet:</strong> ${esc(uzenet)}</p>` : ''}
+${profilLink
+        ? `<p style="margin:22px 0;"><a href="${esc(profilLink)}" style="display:inline-block;padding:12px 22px;background:${SZIN.narancs};color:#ffffff;border-radius:8px;font-weight:bold;text-decoration:none;">Megrendelés az ajánlat áraival</a></p>`
+        : `<p>A megrendeléshez válaszolj erre a levélre, vagy hívj minket: ${esc(TELEPHELY.telefon)}.</p>`}`);
+
+    const szoveg = [
+        `Elkészült az árajánlatod (#${azonosito})`,
+        '',
+        ...arajanlat.tetelek.map((tetel) => `- ${tetel.nev}: ${szam(tetel.mennyiseg)} ${tetel.egyseg}`),
+        `Listaáron: ${forint(arajanlat.listaOsszeg)}`,
+        `Kedvezmény: ${szam(kedvezmenySzazalek)}%`,
+        `Ajánlati ár (termékek): ${forint(ajanlatiOsszeg)}`,
+        `Érvényes: ${ervenyesSzoveg}-ig`,
+        uzenet ? `Üzenet: ${uzenet}` : '',
+        profilLink ? `Megrendelés: ${profilLink}` : `Megrendelés: válaszolj erre a levélre, vagy hívj minket: ${TELEPHELY.telefon}`,
+    ].filter(Boolean).join('\n');
+
+    return { targy: `Elkészült az árajánlatod – #${azonosito}`, html, szoveg };
 };

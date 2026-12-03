@@ -1,6 +1,11 @@
 import mongoose from 'mongoose';
-import ArajanlatModel, { ARAJANLAT_ALLAPOTOK } from '../../models/Arajanlat.mjs';
+import ArajanlatModel, { ARAJANLAT_ALLAPOTOK, MAX_AJANLAT_KEDVEZMENY } from '../../models/Arajanlat.mjs';
+import RendelesModel from '../../models/Rendeles.mjs';
 import TermekModel from '../../models/Termek.mjs';
+import { ajanlatFelhasznalhato } from '../../utils/arajanlatRendeles.mjs';
+import { emailKuldes } from '../../utils/email.mjs';
+import { hatterben } from '../../utils/ertesitesek.mjs';
+import { arajanlatLevel } from '../../utils/levelek.mjs';
 
 const EMAIL_MINTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_MENNYISEG = 99999;
@@ -23,6 +28,17 @@ export const arajanlatValasz = (ajanlat, { admin = false } = {}) => ({
     listaOsszeg: ajanlat.listaOsszeg,
     allapot: ajanlat.allapot,
     allapotCimke: ARAJANLAT_ALLAPOTOK[ajanlat.allapot] ?? ajanlat.allapot,
+    ajanlat: ajanlat.ajanlat
+        ? {
+            kedvezmenySzazalek: ajanlat.ajanlat.kedvezmenySzazalek,
+            ervenyes: ajanlat.ajanlat.ervenyes,
+            uzenet: ajanlat.ajanlat.uzenet,
+            ajanlatiOsszeg: Math.round(ajanlat.listaOsszeg * (1 - ajanlat.ajanlat.kedvezmenySzazalek / 100)),
+        }
+        : null,
+    rendelesId: ajanlat.rendelesId ?? null,
+    // A vevő most megrendelheti-e az ajánlat áraival (bejelentkezve, a saját ajánlatát).
+    megrendelheto: Boolean(ajanlat.userId) && ajanlatFelhasznalhato(ajanlat),
     ...(admin ? { adminMegjegyzes: ajanlat.adminMegjegyzes, vendeg: !ajanlat.userId } : {}),
 });
 
@@ -133,6 +149,41 @@ const getArajanlatok = async (req, res) => {
     }
 };
 
+const MAX_ERVENYESSEG_NAP = 90;
+
+// „ÉÉÉÉ-HH-NN” napjának vége budapesti idő szerint (nyári/téli időszámítással).
+const napVegeBudapest = (kulcs) => {
+    const [ev, honap, nap] = kulcs.split('-').map(Number);
+    const del = Date.UTC(ev, honap - 1, nap, 12);
+    const budapestiOra = Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Budapest', hour: 'numeric', hourCycle: 'h23' }).format(del));
+    return new Date(Date.UTC(ev, honap - 1, nap, 23, 59, 59) - (budapestiOra - 12) * 60 * 60 * 1000);
+};
+
+// Az admin által megadott ajánlat ellenőrzése: { ajanlat } vagy { hiba }.
+const ajanlatEllenorzese = (bejovo, arajanlat) => {
+    if (!arajanlat.tetelek.length) {
+        return { hiba: 'Szöveges kéréshez nem adható online megrendelhető ajánlat; válaszolj e-mailben.' };
+    }
+    const kedvezmenySzazalek = Number(bejovo?.kedvezmenySzazalek);
+    if (!Number.isFinite(kedvezmenySzazalek) || kedvezmenySzazalek < 0 || kedvezmenySzazalek > MAX_AJANLAT_KEDVEZMENY) {
+        return { hiba: `A kedvezmény 0 és ${MAX_AJANLAT_KEDVEZMENY}% között lehet.` };
+    }
+    const ervenyesKulcs = typeof bejovo?.ervenyes === 'string' ? bejovo.ervenyes : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ervenyesKulcs)) return { hiba: 'Add meg az ajánlat érvényességét (dátum).' };
+    const ervenyes = napVegeBudapest(ervenyesKulcs);
+    const most = Date.now();
+    if (Number.isNaN(ervenyes.getTime()) || ervenyes.getTime() < most || ervenyes.getTime() > most + MAX_ERVENYESSEG_NAP * 24 * 60 * 60 * 1000) {
+        return { hiba: `Az érvényesség a mai naptól legfeljebb ${MAX_ERVENYESSEG_NAP} nap lehet.` };
+    }
+    return {
+        ajanlat: {
+            kedvezmenySzazalek: Math.round(kedvezmenySzazalek * 10) / 10,
+            ervenyes,
+            uzenet: szoveg(bejovo?.uzenet, 2000),
+        },
+    };
+};
+
 const patchArajanlat = async (req, res) => {
     try {
         const { id } = req.params;
@@ -148,16 +199,51 @@ const patchArajanlat = async (req, res) => {
         if (req.body?.adminMegjegyzes !== undefined) {
             frissites.adminMegjegyzes = szoveg(req.body.adminMegjegyzes, 2000);
         }
-        if (!Object.keys(frissites).length) return res.status(400).json({ msg: 'Nincs mit módosítani.' });
+
+        const torlendo = {};
+        let ajanlatKuldes = false;
+        if (req.body?.ajanlat !== undefined) {
+            const aktualis = await ArajanlatModel.findById(id).lean();
+            if (!aktualis) return res.status(404).json({ msg: 'Az árajánlatkérés nem található.' });
+
+            if (req.body.ajanlat === null) {
+                torlendo.ajanlat = 1;
+            } else {
+                const ellenorzott = ajanlatEllenorzese(req.body.ajanlat, aktualis);
+                if (ellenorzott.hiba) return res.status(400).json({ msg: ellenorzott.hiba });
+
+                // Felhasznált ajánlat csak akkor adható ki újra, ha a hozzá tartozó rendelést lemondták.
+                if (aktualis.rendelesId) {
+                    const rendeles = await RendelesModel.findById(aktualis.rendelesId).select('allapot').lean();
+                    if (rendeles && rendeles.allapot !== 'lemondva') {
+                        return res.status(409).json({ msg: 'Erre az ajánlatra már rendelés érkezett, ezért nem módosítható.' });
+                    }
+                    frissites.rendelesId = null;
+                }
+                frissites.ajanlat = { ...ellenorzott.ajanlat, kuldve: new Date() };
+                frissites.allapot = frissites.allapot ?? 'megvalaszolva';
+                ajanlatKuldes = req.body.ertesites !== false;
+            }
+        }
+        if (!Object.keys(frissites).length && !Object.keys(torlendo).length) {
+            return res.status(400).json({ msg: 'Nincs mit módosítani.' });
+        }
 
         const ajanlat = await ArajanlatModel.findByIdAndUpdate(
             id,
-            { $set: frissites },
+            { $set: frissites, ...(Object.keys(torlendo).length ? { $unset: torlendo } : {}) },
             { returnDocument: 'after', runValidators: true, lean: true },
         );
         if (!ajanlat) return res.status(404).json({ msg: 'Az árajánlatkérés nem található.' });
 
-        return res.status(200).json({ msg: 'Mentve.', arajanlat: arajanlatValasz(ajanlat, { admin: true }) });
+        if (ajanlatKuldes) {
+            hatterben(() => emailKuldes({ cimzett: ajanlat.email, ...arajanlatLevel(ajanlat) }), 'Árajánlat-értesítés');
+        }
+
+        return res.status(200).json({
+            msg: ajanlatKuldes ? 'Az ajánlatot elmentettük és elküldtük a vevőnek.' : 'Mentve.',
+            arajanlat: arajanlatValasz(ajanlat, { admin: true }),
+        });
     } catch (error) {
         console.error('Árajánlat-módosítási hiba:', error);
         return res.status(500).json({ msg: 'A módosítást most nem sikerült menteni.' });

@@ -4,6 +4,8 @@ import { API_URL } from '../config';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import OsszesitoSorok from '../components/arazas/OsszesitoSorok';
+import ArajanlatSav from '../components/arazas/ArajanlatSav';
+import KuponMezo from '../components/arazas/KuponMezo';
 import Telephely from '../components/Telephely';
 import { apiKeres, useLekeres } from '../utils/api';
 import { napCimke, useBeallitasok } from '../utils/beallitasok';
@@ -41,7 +43,7 @@ const CimMezok = ({ cim, frissit, tipus, letiltva = false }) => (
 // jönnek (`fiok`: telefon, számlázás, címjegyzék, kiszállítási beállítások), ezért
 // csak azok betöltése után jelenik meg. Vendégnél `fiok` null.
 const VasarlasUrlap = ({ user, fiok }) => {
-    const { tetelek, vegosszeg, urit } = useCart();
+    const { tetelek, vegosszeg, urit, arajanlatId } = useCart();
     const mentettAdatok = fiok?.mentettAdatok ?? null;
     const mentettSzamlazas = mentettAdatok?.szamlazas;
     const mentettCimek = fiok?.szallitasiCimek ?? [];
@@ -65,6 +67,7 @@ const VasarlasUrlap = ({ user, fiok }) => {
     const [kuldes, setKuldes] = useState(false);
     const [hiba, setHiba] = useState('');
     const [fizetesiMod, setFizetesiMod] = useState('atutalas');
+    const [kuponKod, setKuponKod] = useState('');
     const [rendelesAzonosito, setRendelesAzonosito] = useState('');
     const [napValasztas, setNapValasztas] = useState('');
     const [idosav, setIdosav] = useState(fiok?.szallitasiBeallitasok?.idosav || 'delelott');
@@ -86,6 +89,8 @@ const VasarlasUrlap = ({ user, fiok }) => {
         darus: hazhoz && darus,
         szamlazasiTipus,
         adoszam: szamlazasiTipus === 'ceg' ? adoszam.trim() : '',
+        arajanlatId: arajanlatId ?? undefined,
+        kuponKod: kuponKod || undefined,
     } : null);
     const osszesites = elonezet.osszesites;
     const minimumHiany = hazhoz ? osszesites?.minimumHiany ?? 0 : 0;
@@ -166,6 +171,8 @@ const VasarlasUrlap = ({ user, fiok }) => {
                     idosav: hazhoz ? idosav : undefined,
                     darus: hazhoz && darus,
                     fizetesiMod,
+                    arajanlatId: arajanlatId ?? undefined,
+                    kuponKod: kuponKod || undefined,
                 }),
             });
             const valasz = await response.json();
@@ -468,6 +475,12 @@ const VasarlasUrlap = ({ user, fiok }) => {
                             </li>
                         ))}
                     </ul>
+                    <ArajanlatSav hiba={elonezet.arajanlatHiba} />
+                    <KuponMezo
+                        kuponKod={kuponKod}
+                        beallit={setKuponKod}
+                        hiba={elonezet.kuponHiba}
+                    />
                     {osszesites ? (
                         <div className={`vasarlas-osszesites${elonezet.betoltes ? ' vasarlas-osszesites--frissul' : ''}`} aria-live="polite">
                             <OsszesitoSorok

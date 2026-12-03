@@ -92,6 +92,183 @@
     color: #ee7751
 }
 
+:root[data-tema='sotet'] .arajanlat-sav {
+    background: #141c17;
+    border: 1px solid #2d4f3c;
+    color: #81c29d;
+    button {
+    background: transparent;
+    border: 1px solid currentColor;
+    color: inherit
+}
+}
+
+:root[data-tema='sotet'] .arajanlat-sav--hiba {
+    background: #1b1913;
+    border-color: #534315;
+    color: #ec916f
+}
+
+:root[data-tema='sotet'] .kupon-mezo {
+
+    input {
+    border: 1px solid #454a50
+}
+
+    button {
+    background: transparent;
+    border: 1px solid currentColor;
+    color: inherit
+}
+}
+
+:root[data-tema='sotet'] .kupon-mezo--aktiv {
+    background: #141c17;
+    border: 1px solid #2d4f3c;
+    color: #81c29d
+}
+
+:root[data-tema='sotet'] .kupon-mezo--hiba {
+    background: #1b1913;
+    border-color: #534315;
+    color: #ec916f
+}
+
+/*  components/Ertekelesek.css  */
+
+:root[data-tema='sotet'] .csillagok {
+    color: #cbd5e1
+}
+
+:root[data-tema='sotet'] .csillagok-kitoltes {
+    color: #f59e0b
+}
+
+:root[data-tema='sotet'] .termek-ertekeles {
+    color: var(--termek-muted, #9a9fa6)
+}
+
+:root[data-tema='sotet'] .ertekelesek {
+    background: var(--reszlet-surface, #252525);
+    border: 1px solid var(--reszlet-border, #414448);
+    color: var(--reszlet-text, #b4b9c0);
+    h2 {
+    color: var(--reszlet-ink, #ccd0d8)
+}
+}
+
+:root[data-tema='sotet'] .ertekelesek-ures,
+:root[data-tema='sotet'] .ertekelesek-tajekoztato {
+    color: var(--reszlet-muted, #9a9fa6);
+    a {
+    color: var(--reszlet-accent-ink, #e78762)
+}
+}
+
+:root[data-tema='sotet'] .ertekelesek-atlag {
+
+    strong {
+    color: var(--reszlet-ink, #ccd0d8)
+}
+
+    span:last-child {
+    color: var(--reszlet-muted, #9a9fa6)
+}
+}
+
+:root[data-tema='sotet'] .ertekelesek-eloszlas {
+
+    li > span:last-child {
+    color: var(--reszlet-muted, #9a9fa6)
+}
+}
+
+:root[data-tema='sotet'] .ertekelesek-sav {
+    background: #1a1c1e;
+    span {
+    background: #512600
+}
+}
+
+:root[data-tema='sotet'] .ertekeles-urlap {
+    background: var(--reszlet-bg, #1a1a18);
+    h3 {
+    color: var(--reszlet-ink, #ccd0d8)
+}
+    > label {
+    color: var(--reszlet-ink, #ccd0d8)
+}
+    textarea {
+    background: var(--reszlet-surface, #252525);
+    border: 1px solid var(--reszlet-border, #414448);
+    color: var(--reszlet-ink, #ccd0d8)
+}
+    textarea:focus-visible {
+    border-color: var(--reszlet-accent, #e87524);
+    outline: 3px solid rgb(232 117 36 / 0.18)
+}
+    small {
+    color: var(--reszlet-muted, #9a9fa6)
+}
+}
+
+:root[data-tema='sotet'] .csillag-valaszto {
+    border: 0;
+    legend {
+    color: var(--reszlet-ink, #ccd0d8)
+}
+    label {
+    color: #cbd5e1
+}
+    label.csillag-valaszto-aktiv {
+    color: #f59e0b
+}
+    label:has(input:focus-visible) {
+    outline: 3px solid rgb(117 71 0 / 0.45)
+}
+}
+
+:root[data-tema='sotet'] .ertekeles-gomb {
+    background: var(--reszlet-accent, #e87524);
+    border: 0;
+    color: #1c1917
+}
+
+:root[data-tema='sotet'] .ertekeles-gomb-masodlagos {
+    background: transparent;
+    border: 1px solid var(--reszlet-border, #414448);
+    color: var(--reszlet-text, #b4b9c0)
+}
+
+:root[data-tema='sotet'] .ertekelesek-lista {
+
+    li {
+    border-top: 1px solid var(--reszlet-border, #414448)
+}
+}
+
+:root[data-tema='sotet'] .ertekeles-fej {
+
+    strong {
+    color: var(--reszlet-ink, #ccd0d8)
+}
+
+    time {
+    color: var(--reszlet-muted, #9a9fa6)
+}
+}
+
+:root[data-tema='sotet'] .ertekeles-sajat {
+    background: var(--reszlet-accent-soft, #201a14);
+    color: var(--reszlet-accent-ink, #e78762)
+}
+
+:root[data-tema='sotet'] .ertekeles-moderal {
+    background: transparent;
+    border: 1px solid #5a4040;
+    color: #ff7467
+}
+
 /*  components/KategoriaValaszto.css  */
 
 :root[data-tema='sotet'] .kv-gomb {
@@ -163,6 +340,38 @@
     color: #ffffff
 }
 
+/*  components/KedvencGomb.css  */
+
+:root[data-tema='sotet'] .kedvenc-gomb {
+    background: #252525;
+    border: 1px solid #414448;
+    box-shadow: 0 2px 8px rgb(15 23 42 / 0.144);
+    color: #9a9fa6
+}
+
+:root[data-tema='sotet'] .kedvenc-gomb svg {
+    fill: transparent;
+    stroke: currentColor
+}
+
+:root[data-tema='sotet'] .kedvenc-gomb:hover {
+    border-color: #e11d48;
+    color: #fd586b
+}
+
+:root[data-tema='sotet'] .kedvenc-gomb:focus-visible {
+    outline: 3px solid rgb(225 29 72 / 0.35)
+}
+
+:root[data-tema='sotet'] .kedvenc-gomb-aktiv {
+    border-color: #584043;
+    color: #fd586b
+}
+
+:root[data-tema='sotet'] .kedvenc-gomb-aktiv svg {
+    fill: currentColor
+}
+
 /*  components/Lablec.css  */
 
 :root[data-tema='sotet'] .lablec {
@@ -181,6 +390,33 @@
 
 :root[data-tema='sotet'] .lablec-linkek a:focus-visible {
     outline: 2px solid #6b4b34
+}
+
+/*  components/Lapozo.css  */
+
+:root[data-tema='sotet'] .lapozo li span {
+    color: #9a9e9c
+}
+
+:root[data-tema='sotet'] .lapozo button {
+    background: #252525;
+    border: 1px solid #454945;
+    color: #bbc5c1
+}
+
+:root[data-tema='sotet'] .lapozo button:hover:not(:disabled) {
+    border-color: #e66c2c;
+    color: #e78765
+}
+
+:root[data-tema='sotet'] .lapozo button:focus-visible {
+    outline: 3px solid rgb(230 108 44 / 0.35)
+}
+
+:root[data-tema='sotet'] .lapozo button[aria-current='page'] {
+    background: #17352b;
+    border-color: #17352b;
+    color: #ffffff
 }
 
 /*  components/MennyisegValaszto.css  */
@@ -835,6 +1071,43 @@
 
 :root[data-tema='sotet'] .aj-elerhetoseg a {
     color: #e78762
+}
+
+:root[data-tema='sotet'] .aj-ajanlat {
+    background: #151b17;
+    border: 1px solid #2e4c39;
+    h4 {
+    color: #8ec59d
+}
+    label {
+    color: #ccd0d8
+}
+    label small {
+    color: #9a9fa6
+}
+    input,
+textarea {
+    background: #252525;
+    border: 1px solid #454a50
+}
+    .ar-gombok small {
+    color: #9a9fa6
+}
+}
+
+:root[data-tema='sotet'] .aj-ajanlat-osszeg {
+
+    strong {
+    color: #8ec59d
+}
+
+    small {
+    color: #9a9fa6
+}
+}
+
+:root[data-tema='sotet'] .aj-ajanlat-tipp {
+    color: #9a9fa6
 }
 
 /*  pages/AdminDashboard.css  */
@@ -1503,6 +1776,65 @@
     border-color: rgb(61 61 61 / 0.7);
     background: rgb(37 37 37 / 0.4)
 }
+}
+
+/*  pages/AdminKuponok.css  */
+
+:root[data-tema='sotet'] .kupon-urlap {
+    background: #252525;
+    border: 1px solid #414448;
+    label {
+    color: #ccd0d8
+}
+    label small {
+    color: #9a9fa6
+}
+    input,
+select {
+    background: #252525;
+    border: 1px solid #454a50
+}
+}
+
+:root[data-tema='sotet'] .kupon-tabla-kontener {
+    background: #252525;
+    border: 1px solid #414448
+}
+
+:root[data-tema='sotet'] .kupon-tabla {
+
+    th,
+td {
+    border-bottom: 1px solid #404242
+}
+
+    th {
+    color: #9a9fa6
+}
+
+    td small {
+    color: #9a9fa6
+}
+
+    tr:last-child td {
+    border-bottom: 0
+}
+}
+
+:root[data-tema='sotet'] .kupon-allapot--aktiv {
+    background: #141c17;
+    color: #6aba8c
+}
+
+:root[data-tema='sotet'] .kupon-allapot--ki {
+    background: #191b1d;
+    color: #a9aeb5
+}
+
+:root[data-tema='sotet'] .kupon-allapot--lejart,
+:root[data-tema='sotet'] .kupon-allapot--elfogyott {
+    background: #1e1919;
+    color: #fc7967
 }
 
 /*  pages/AdminRendelesek.css  */
@@ -2201,6 +2533,33 @@
 
 :root[data-tema='sotet'] .auth-lablec a {
     color: var(--auth-accent-text)
+}
+
+:root[data-tema='sotet'] .auth-elfelejtett {
+    color: var(--auth-accent-text)
+}
+
+:root[data-tema='sotet'] .auth-ujrakuldes {
+    border-top: 1px solid var(--auth-border)
+}
+
+:root[data-tema='sotet'] .auth-ujrakuldes > p {
+    color: var(--auth-muted)
+}
+
+:root[data-tema='sotet'] .auth-masodlagos-gomb {
+    background: transparent;
+    border: 1px solid var(--auth-accent);
+    color: var(--auth-accent-text)
+}
+
+:root[data-tema='sotet'] .auth-masodlagos-gomb:hover:not(:disabled) {
+    background: var(--auth-accent);
+    color: #1c1917
+}
+
+:root[data-tema='sotet'] .auth-masodlagos-gomb:focus-visible {
+    outline: 3px solid #005b69
 }
 
 /*  pages/FizetesEredmeny.css  */
@@ -3617,6 +3976,40 @@
     background: #8a8f8c
 }
 
+:root[data-tema='sotet'] .ajanlat-ajanlat {
+    background: #151b17;
+    border: 1px solid #2e4c39
+}
+
+:root[data-tema='sotet'] .ajanlat-ajanlat-osszeg {
+
+    span {
+    color: #7ebf8e
+}
+
+    strong {
+    color: #8ec59d
+}
+
+    small {
+    color: #96ba75
+}
+}
+
+:root[data-tema='sotet'] .ajanlat-kosarba {
+    background: #f97316;
+    border: 0;
+    color: #1c1917
+}
+
+:root[data-tema='sotet'] .ajanlat-kosarba:hover:not(:disabled) {
+    background: #572300
+}
+
+:root[data-tema='sotet'] .ajanlat-kosarba:focus-visible {
+    outline: 3px solid #005b69
+}
+
 /*  pages/Termekek.css  */
 
 :root[data-tema='sotet'] .termekek-kontener {
@@ -3789,6 +4182,28 @@
 
 :root[data-tema='sotet'] .termekek-fejlec {
     border-top: 4px solid #bd6a3d
+}
+
+:root[data-tema='sotet'] .termek-lista-eszkozok {
+
+    p {
+    color: var(--muted)
+}
+
+    label {
+    color: var(--termek-ink)
+}
+
+    select {
+    background: var(--termek-surface);
+    border: 1px solid var(--termek-border);
+    color: var(--termek-ink)
+}
+
+    select:focus-visible {
+    border-color: var(--termek-accent);
+    outline: 3px solid rgb(230 108 44 / 0.16)
+}
 }
 
 /*  pages/TermekReszlet.css  */

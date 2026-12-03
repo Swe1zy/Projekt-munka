@@ -2,10 +2,34 @@ import express from 'express';
 import ejs from 'ejs';
 import path from 'path';
 import cors from 'cors';
+import helmet from 'helmet';
 import { fileURLToPath } from 'url';
 import { stripeWebhook } from '../controllers/frontendcontrollers/stripeFizetesControllers.mjs';
 
 const app = express();
+
+// Proxy (pl. Render, Nginx) mögött a valódi kliens-IP az X-Forwarded-For fejlécben
+// érkezik; a próbálkozáskorlátok ezt használják. Értéke a proxyk száma (pl. 1).
+if (process.env.TRUST_PROXY) {
+	const proxyk = Number(process.env.TRUST_PROXY);
+	app.set('trust proxy', Number.isInteger(proxyk) ? proxyk : process.env.TRUST_PROXY);
+}
+
+// Biztonsági HTTP-fejlécek. A CSP az EJS-es admin oldalakra vonatkozik: a termékképek
+// tetszőleges https címről (pl. Cloudinary) jöhetnek. A Stripe webhook és a JSON API
+// a fejlécektől nem változik.
+app.use(helmet({
+	contentSecurityPolicy: {
+		directives: {
+			'img-src': ["'self'", 'data:', 'https:'],
+			// Fejlesztéskor (http://localhost) a Safari a https-re „frissített” CSS/JS-t
+			// nem tudná betölteni, ezért csak élesben kérjük.
+			'upgrade-insecure-requests': process.env.NODE_ENV === 'production' ? [] : null,
+		},
+	},
+	// A frontend (más origin) is betölthet innen erőforrást, pl. képet.
+	crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
 
 // A Stripe aláírás-ellenőrzéshez a nyers törzs szükséges, ezért ez a route
 // szándékosan a JSON parser előtt van regisztrálva.
@@ -66,5 +90,11 @@ app.use('/api/arajanlatok', arajanlatRouter);
 
 import arajanlatKezelesRouter from '../routes/backendroutes/arajanlatKezelesRoutes.mjs';
 app.use('/api/admin/arajanlatok', arajanlatKezelesRouter);
+
+import ertekelesKezelesRouter from '../routes/backendroutes/ertekelesKezelesRoutes.mjs';
+app.use('/api/admin/ertekelesek', ertekelesKezelesRouter);
+
+import kuponKezelesRouter from '../routes/backendroutes/kuponKezelesRoutes.mjs';
+app.use('/api/admin/kuponok', kuponKezelesRouter);
 
 export default app;

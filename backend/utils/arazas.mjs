@@ -76,7 +76,20 @@ export const cegesKedvezmenySzazalek = (termekOsszeg, szamlazasiAdatok) => {
  * A rendelés teljes díjszámítása. A tételek már ellenőrzött termék-dokumentumok
  * mennyiséggel: [{ termek, mennyiseg }].
  */
-export const rendelesOsszesites = ({ tetelek, atvetelModja, iranyitoszam, darus, szamlazasiAdatok }) => {
+// A kupon kedvezménye a már kedvezményes termékértékből; legfeljebb annak összege.
+export const kuponKedvezmenySzamitas = (kupon, termekOsszeg, kedvezmenyesErtek) => {
+    if (!kupon) return { kuponKedvezmeny: 0, kuponHiba: null };
+    if (termekOsszeg < (kupon.minimumErtek ?? 0)) {
+        return {
+            kuponKedvezmeny: 0,
+            kuponHiba: `A(z) ${kupon.kod} kupon ${Math.round(kupon.minimumErtek).toLocaleString('hu-HU')} Ft termékérték felett váltható be.`,
+        };
+    }
+    const nyers = kupon.tipus === 'szazalek' ? (kedvezmenyesErtek * kupon.ertek) / 100 : kupon.ertek;
+    return { kuponKedvezmeny: Math.min(Math.round(nyers), Math.floor(kedvezmenyesErtek)), kuponHiba: null };
+};
+
+export const rendelesOsszesites = ({ tetelek, atvetelModja, iranyitoszam, darus, szamlazasiAdatok, arajanlatKedvezmenySzazalek = 0, kupon = null }) => {
     const sorok = tetelek.map(({ termek, mennyiseg }) => {
         const { suly, raklapon } = termekParameterek(termek);
         // A 3 tizedesre kerekítés kiszűri a lebegőpontos hibát (pl. 10,2 / 5,1 = 2,0000000004).
@@ -94,7 +107,10 @@ export const rendelesOsszesites = ({ tetelek, atvetelModja, iranyitoszam, darus,
     });
 
     const termekOsszeg = kerekit(sorok.reduce((osszeg, sor) => osszeg + sor.osszeg, 0));
-    const kedvezmenySzazalek = cegesKedvezmenySzazalek(termekOsszeg, szamlazasiAdatok);
+    // A céges és az árajánlat szerinti kedvezmény nem adódik össze: a nagyobb érvényes.
+    const ceges = cegesKedvezmenySzazalek(termekOsszeg, szamlazasiAdatok);
+    const kedvezmenySzazalek = Math.max(ceges, arajanlatKedvezmenySzazalek);
+    const kedvezmenyForras = kedvezmenySzazalek === 0 ? undefined : arajanlatKedvezmenySzazalek > ceges ? 'arajanlat' : 'ceges';
     const kedvezmeny = Math.round((termekOsszeg * kedvezmenySzazalek) / 100);
     const sulyKg = Math.round(sorok.reduce((osszeg, sor) => osszeg + sor.sulyKg, 0));
     const raklapok = sorok.reduce((osszeg, sor) => osszeg + sor.raklapok, 0);
@@ -102,7 +118,8 @@ export const rendelesOsszesites = ({ tetelek, atvetelModja, iranyitoszam, darus,
 
     const hazhoz = atvetelModja === 'hazhozszallitas';
     const szallitas = hazhoz ? szallitasiDij({ iranyitoszam, sulyKg, darus }) : null;
-    const kedvezmenyesErtek = termekOsszeg - kedvezmeny;
+    const { kuponKedvezmeny, kuponHiba } = kuponKedvezmenySzamitas(kupon, termekOsszeg, termekOsszeg - kedvezmeny);
+    const kedvezmenyesErtek = termekOsszeg - kedvezmeny - kuponKedvezmeny;
     const minimumHiany = hazhoz ? Math.max(0, kerekit(SZALLITAS.minimumRendelesiErtek - kedvezmenyesErtek)) : 0;
 
     return {
@@ -110,6 +127,10 @@ export const rendelesOsszesites = ({ tetelek, atvetelModja, iranyitoszam, darus,
         termekOsszeg,
         kedvezmenySzazalek,
         kedvezmeny,
+        kedvezmenyForras,
+        kuponKod: kupon && !kuponHiba ? kupon.kod : undefined,
+        kuponKedvezmeny,
+        kuponHiba,
         sulyKg,
         raklapok,
         raklapBetetdij,

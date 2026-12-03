@@ -22,8 +22,18 @@ const OsszesitoSorok = ({ osszesites, atvetelModja, szallitasHelyett, vegosszegC
             </div>
             {osszesites.kedvezmeny > 0 && (
                 <div className="arazas-kedvezmeny">
-                    <dt>{t('Céges mennyiségi kedvezmény ({szazalek}%)', { szazalek: szam(osszesites.kedvezmenySzazalek) })}</dt>
+                    <dt>
+                        {osszesites.kedvezmenyForras === 'arajanlat'
+                            ? t('Árajánlat szerinti kedvezmény ({szazalek}%)', { szazalek: szam(osszesites.kedvezmenySzazalek) })
+                            : t('Céges mennyiségi kedvezmény ({szazalek}%)', { szazalek: szam(osszesites.kedvezmenySzazalek) })}
+                    </dt>
                     <dd>−{forint(osszesites.kedvezmeny)}</dd>
+                </div>
+            )}
+            {osszesites.kuponKedvezmeny > 0 && (
+                <div className="arazas-kedvezmeny">
+                    <dt>{t('Kupon ({kod})', { kod: osszesites.kuponKod })}</dt>
+                    <dd>−{forint(osszesites.kuponKedvezmeny)}</dd>
                 </div>
             )}
             {atvetelModja === 'szemelyes_atvetel' ? (
